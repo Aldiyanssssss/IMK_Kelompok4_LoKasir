@@ -1,7 +1,7 @@
-import { ChangeEvent, FormEvent, useRef, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ChevronDown, ImagePlus, Trash2, X } from 'lucide-react';
 import { ProductCategory } from '../types';
-import { readAndCompressImage } from '../utils/imageUpload';
+import { compressImageFile } from '../utils/imageUpload';
 
 interface AddProductModalProps {
   onClose: () => void;
@@ -10,8 +10,8 @@ interface AddProductModalProps {
     price: number;
     stock: number;
     category: ProductCategory;
-    image?: string;
-  }) => void;
+    imageFile?: File;
+  }) => Promise<unknown> | void;
 }
 
 export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps) {
@@ -19,13 +19,24 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
   const [priceStr, setPriceStr] = useState('15000');
   const [stockStr, setStockStr] = useState('20');
   const [category, setCategory] = useState<ProductCategory>('Minuman');
-  const [imageDataUrl, setImageDataUrl] = useState<string | undefined>(undefined);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | undefined>(undefined);
+  const [imageFile, setImageFile] = useState<File | undefined>(undefined);
   const [imageFileName, setImageFileName] = useState<string>('');
   const [imageError, setImageError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedOnce, setSubmittedOnce] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreviewUrl && imagePreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreviewUrl);
+      }
+    };
+  }, [imagePreviewUrl]);
 
   const parsedPrice = parseInt(priceStr || '0', 10) || 0;
   const parsedStock = Math.max(0, parseInt(stockStr || '0', 10) || 0);
@@ -45,8 +56,10 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
 
     setIsProcessingImage(true);
     try {
-      const processed = await readAndCompressImage(file);
-      setImageDataUrl(processed);
+      const compressed = await compressImageFile(file);
+      const preview = URL.createObjectURL(compressed);
+      setImagePreviewUrl(preview);
+      setImageFile(compressed);
       setImageFileName(file.name);
     } catch {
       setImageError('Gagal memproses gambar. Coba gambar lain.');
@@ -56,7 +69,8 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
   };
 
   const handleRemoveImage = () => {
-    setImageDataUrl(undefined);
+    setImagePreviewUrl(undefined);
+    setImageFile(undefined);
     setImageFileName('');
     setImageError(null);
     if (fileInputRef.current) {
@@ -64,20 +78,28 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmittedOnce(true);
-    if (name.trim().length === 0 || isPriceInvalid || isProcessingImage) {
+    setSubmitError(null);
+    if (name.trim().length === 0 || isPriceInvalid || isProcessingImage || isSubmitting) {
       return;
     }
-    onAddProduct({
-      name: name.trim(),
-      price: parsedPrice,
-      stock: parsedStock,
-      category,
-      image: imageDataUrl,
-    });
-    onClose();
+    setIsSubmitting(true);
+    try {
+      await onAddProduct({
+        name: name.trim(),
+        price: parsedPrice,
+        stock: parsedStock,
+        category,
+        imageFile,
+      });
+      onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Gagal menyimpan produk.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -129,11 +151,11 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
               className="sr-only"
             />
 
-            {imageDataUrl ? (
+            {imagePreviewUrl ? (
               <div className="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant">
                 <div className="w-20 h-16 rounded-lg overflow-hidden bg-surface-container shrink-0 border border-outline-variant/60">
                   <img
-                    src={imageDataUrl}
+                    src={imagePreviewUrl}
                     alt={name.trim() || 'Preview produk baru'}
                     className="w-full h-full object-cover"
                   />
@@ -290,14 +312,18 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
             </div>
           </div>
 
+          {submitError && (
+            <p className="text-[12px] font-medium text-error">{submitError}</p>
+          )}
+
           {/* Primary CTA */}
           <div className="pt-2">
             <button
               type="submit"
-              disabled={isProcessingImage}
+              disabled={isProcessingImage || isSubmitting}
               className="w-full h-12 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 shadow-xs hover:bg-primary active:scale-95 disabled:opacity-60 transition-all duration-150"
             >
-              <span>Simpan Produk</span>
+              <span>{isSubmitting ? 'Menyimpan...' : 'Simpan Produk'}</span>
             </button>
           </div>
         </form>

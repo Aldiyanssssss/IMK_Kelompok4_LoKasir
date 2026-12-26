@@ -1,8 +1,8 @@
-import { ChangeEvent, FormEvent, useRef, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ChevronDown, ImagePlus, RotateCcw, X } from 'lucide-react';
 import { Product, ProductCategory } from '../types';
 import { resolveProductImage } from '../data/seed';
-import { readAndCompressImage } from '../utils/imageUpload';
+import { compressImageFile } from '../utils/imageUpload';
 import { ProductImage } from './ProductImage';
 
 interface EditProductModalProps {
@@ -17,8 +17,9 @@ interface EditProductModalProps {
       category: ProductCategory;
       available: boolean;
       image?: string;
+      imageFile?: File;
     }
-  ) => void;
+  ) => Promise<unknown> | void;
 }
 
 export function EditProductModal({
@@ -33,13 +34,24 @@ export function EditProductModal({
   const [stockStr, setStockStr] = useState(String(product.stock));
   const [category, setCategory] = useState<ProductCategory>(product.category);
   const [available, setAvailable] = useState(product.available && product.stock > 0);
-  const [newImageDataUrl, setNewImageDataUrl] = useState<string | undefined>(undefined);
+  const [newImagePreviewUrl, setNewImagePreviewUrl] = useState<string | undefined>(undefined);
+  const [newImageFile, setNewImageFile] = useState<File | undefined>(undefined);
   const [imageFileName, setImageFileName] = useState<string>('');
   const [imageError, setImageError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedOnce, setSubmittedOnce] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (newImagePreviewUrl && newImagePreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(newImagePreviewUrl);
+      }
+    };
+  }, [newImagePreviewUrl]);
 
   const parsedPrice = parseInt(priceStr || '0', 10) || 0;
   const parsedStock = Math.max(0, parseInt(stockStr || '0', 10) || 0);
@@ -47,7 +59,7 @@ export function EditProductModal({
   const isPriceInvalid = parsedPrice < 500;
   const isNameInvalid = submittedOnce && name.trim().length === 0;
 
-  const previewImage = newImageDataUrl ?? existingImage;
+  const previewImage = newImagePreviewUrl ?? existingImage;
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -61,8 +73,10 @@ export function EditProductModal({
 
     setIsProcessingImage(true);
     try {
-      const processed = await readAndCompressImage(file);
-      setNewImageDataUrl(processed);
+      const compressed = await compressImageFile(file);
+      const preview = URL.createObjectURL(compressed);
+      setNewImagePreviewUrl(preview);
+      setNewImageFile(compressed);
       setImageFileName(file.name);
     } catch {
       setImageError('Gagal memproses gambar. Coba gambar lain.');
@@ -72,7 +86,8 @@ export function EditProductModal({
   };
 
   const handleRevertImage = () => {
-    setNewImageDataUrl(undefined);
+    setNewImagePreviewUrl(undefined);
+    setNewImageFile(undefined);
     setImageFileName('');
     setImageError(null);
     if (fileInputRef.current) {
@@ -96,22 +111,30 @@ export function EditProductModal({
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmittedOnce(true);
-    if (name.trim().length === 0 || isPriceInvalid || isProcessingImage) {
+    setSubmitError(null);
+    if (name.trim().length === 0 || isPriceInvalid || isProcessingImage || isSubmitting) {
       return;
     }
-    onSaveProduct(product.id, {
-      name: name.trim(),
-      price: parsedPrice,
-      stock: parsedStock,
-      category,
-      available: parsedStock > 0 ? available : false,
-      // Keep existing image when no new file is uploaded
-      image: newImageDataUrl !== undefined ? newImageDataUrl : existingImage,
-    });
-    onClose();
+    setIsSubmitting(true);
+    try {
+      await onSaveProduct(product.id, {
+        name: name.trim(),
+        price: parsedPrice,
+        stock: parsedStock,
+        category,
+        available: parsedStock > 0 ? available : false,
+        image: newImageFile ? undefined : existingImage,
+        imageFile: newImageFile,
+      });
+      onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Gagal menyimpan perubahan.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -179,7 +202,7 @@ export function EditProductModal({
                 <p className="text-[13px] font-semibold text-on-surface truncate">
                   {isProcessingImage
                     ? 'Memproses gambar...'
-                    : newImageDataUrl
+                    : newImagePreviewUrl
                     ? imageFileName || 'Foto baru dipilih'
                     : existingImage
                     ? 'Foto saat ini dipertahankan'
@@ -194,7 +217,7 @@ export function EditProductModal({
                     <ImagePlus className="w-3.5 h-3.5" />
                     <span>{previewImage ? 'Ganti Foto' : 'Unggah Foto'}</span>
                   </button>
-                  {newImageDataUrl && (
+                  {newImagePreviewUrl && (
                     <button
                       type="button"
                       onClick={handleRevertImage}
@@ -355,6 +378,10 @@ export function EditProductModal({
             </label>
           </div>
 
+          {submitError && (
+            <p className="text-[12px] font-medium text-error">{submitError}</p>
+          )}
+
           {/* Action Buttons */}
           <div className="grid grid-cols-2 gap-3 pt-2">
             <button
@@ -366,10 +393,10 @@ export function EditProductModal({
             </button>
             <button
               type="submit"
-              disabled={isProcessingImage}
+              disabled={isProcessingImage || isSubmitting}
               className="h-12 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold shadow-xs hover:bg-primary active:scale-95 disabled:opacity-60 transition-all duration-150"
             >
-              Simpan
+              {isSubmitting ? 'Menyimpan...' : 'Simpan'}
             </button>
           </div>
         </form>

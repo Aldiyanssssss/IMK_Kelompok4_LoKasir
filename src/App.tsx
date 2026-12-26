@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, RefreshCw } from 'lucide-react';
 import { usePosStore } from './store/usePosStore';
 import { ScreenId } from './types';
 import { LoginScreen } from './screens/LoginScreen';
@@ -9,14 +9,28 @@ import { PembayaranScreen } from './screens/PembayaranScreen';
 import { ProdukScreen } from './screens/ProdukScreen';
 import { LaporanScreen } from './screens/LaporanScreen';
 
+const AUTH_SESSION_KEY = 'lokakasir_authenticated_v1';
+
+function getInitialAuth(): boolean {
+  try {
+    return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const {
     store,
     products,
     transactions,
-    sessionAddedTransactions,
+    todayReport,
     cart,
-    setStorePhone,
+    isLoading,
+    apiError,
+    autoPurgedCount,
+    refreshData,
+    login,
     toggleStoreOpen,
     updateCartQty,
     clearCart,
@@ -27,11 +41,13 @@ export default function App() {
     archiveProduct,
     restoreProduct,
     permanentlyDeleteProduct,
-    autoPurgedCount,
     completeOrder,
   } = usePosStore();
 
-  const [currentScreen, setCurrentScreen] = useState<ScreenId>('login');
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(getInitialAuth);
+  const [currentScreen, setCurrentScreen] = useState<ScreenId>(() =>
+    getInitialAuth() ? 'beranda' : 'login'
+  );
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -44,6 +60,12 @@ export default function App() {
       setToastMsg(null);
     }, 2600);
   }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      refreshData();
+    }
+  }, [isAuthenticated, refreshData]);
 
   useEffect(() => {
     if (autoPurgedCount > 0) {
@@ -64,17 +86,44 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
-  const handleLogin = (phone: string) => {
-    setStorePhone(phone);
+  const handleLogin = async (phone: string, pin: string) => {
+    await login(phone, pin);
+    try {
+      sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+    } catch {
+      // Ignore sessionStorage restrictions
+    }
+    setIsAuthenticated(true);
     navigate('beranda');
   };
 
   const handleLogout = () => {
+    try {
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+    } catch {
+      // Ignore sessionStorage restrictions
+    }
+    setIsAuthenticated(false);
     navigate('login');
   };
 
   return (
     <div className="min-h-screen bg-background text-on-background">
+      {currentScreen !== 'login' && apiError && (
+        <div className="bg-error-container text-on-error-container px-4 py-2.5 text-[13px] flex items-center justify-between gap-3 border-b border-error/20 no-print">
+          <span>{apiError}</span>
+          <button
+            type="button"
+            onClick={() => refreshData()}
+            disabled={isLoading}
+            className="inline-flex items-center gap-1.5 font-semibold underline shrink-0"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Coba Lagi</span>
+          </button>
+        </div>
+      )}
+
       {currentScreen === 'login' && (
         <LoginScreen initialPhone={store.phone} onLogin={handleLogin} />
       )}
@@ -84,9 +133,15 @@ export default function App() {
           store={store}
           products={products}
           transactions={transactions}
-          sessionAddedTransactions={sessionAddedTransactions}
+          todayReport={todayReport}
           onNavigate={navigate}
-          onToggleStoreOpen={toggleStoreOpen}
+          onToggleStoreOpen={async () => {
+            try {
+              await toggleStoreOpen();
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Gagal mengubah status toko');
+            }
+          }}
           onLogout={handleLogout}
           onShowToast={showToast}
         />
@@ -124,7 +179,13 @@ export default function App() {
         <ProdukScreen
           store={store}
           products={products}
-          onAdjustStock={adjustProductStock}
+          onAdjustStock={async (id, delta) => {
+            try {
+              await adjustProductStock(id, delta);
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Gagal mengubah stok');
+            }
+          }}
           onToggleAvailability={toggleProductAvailability}
           onAddProduct={addProduct}
           onUpdateProduct={updateProduct}
@@ -141,7 +202,7 @@ export default function App() {
         <LaporanScreen
           store={store}
           products={products}
-          sessionAddedTransactions={sessionAddedTransactions}
+          transactionCount={transactions.length}
           onNavigate={navigate}
           onLogout={handleLogout}
           onShowToast={showToast}

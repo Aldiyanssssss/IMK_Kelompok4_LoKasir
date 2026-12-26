@@ -137,10 +137,10 @@ export function AppShell({
                 aria-label="Keluar Toko"
                 onClick={onLogout}
                 title="Kunci / Keluar Toko"
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 w-11 h-11 md:w-auto md:px-3 md:py-2 rounded-full md:rounded-lg text-[13px] font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all whitespace-nowrap shrink-0"
               >
-                <LogOut className="w-4 h-4" />
-                <span>Keluar</span>
+                <LogOut className="w-5 h-5 md:w-4 md:h-4" />
+                <span className="hidden md:inline">Keluar</span>
               </button>
             )}
           </div>

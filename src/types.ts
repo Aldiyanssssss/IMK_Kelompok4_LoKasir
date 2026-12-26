@@ -34,7 +34,7 @@ export interface CartItem {
 }
 
 export interface TransactionItem {
-  productId: string;
+  productId?: string | null;
   name: string;
   price: number;
   qty: number;
@@ -55,7 +55,29 @@ export interface Transaction {
 }
 
 export interface StoreInfo {
+  id?: string;
   name: string;
   phone: string;
   isOpen: boolean;
+}
+
+export interface TopMenuItem {
+  name: string;
+  sold: number;
+  category: string;
+  revenue: number;
+}
+
+export interface ReportSummary {
+  period: ReportPeriod;
+  subtitle: string;
+  totalSales: number;
+  totalTransactions: number;
+  averagePerBuyer: number;
+  tunaiTotal: number;
+  qrisTotal: number;
+  tunaiPct: number;
+  qrisPct: number;
+  trend: string;
+  topMenus: TopMenuItem[];
 }

@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Delete, HelpCircle, Smartphone, Store, X } from 'lucide-react';
+
+const DEFAULT_PIN = '1234';
 
 interface LoginScreenProps {
   initialPhone: string;
-  onLogin: (phone: string) => void;
+  onLogin: (phone: string, pin: string) => Promise<void>;
 }
 
 export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
   const [phone, setPhone] = useState(initialPhone);
   const [pin, setPin] = useState<string[]>(['1', '2', '3', '4']);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
 
   const maxLen = 6;
@@ -29,28 +32,46 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
     setPin([]);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (isSubmitting) return;
     if (pin.length < 4) {
       setErrorMsg('Masukkan minimal 4 digit PIN toko');
       return;
     }
-    onLogin(phone.trim() || initialPhone);
+    setErrorMsg(null);
+    setIsSubmitting(true);
+    try {
+      await onLogin(phone.trim() || initialPhone, pin.join(''));
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memverifikasi PIN toko. Pastikan server backend berjalan.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  const submitRef = useRef(handleSubmit);
+  submitRef.current = handleSubmit;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.activeElement?.id === 'phone-input') return;
       if (/^[0-9]$/.test(e.key)) {
-        appendDigit(e.key);
+        setErrorMsg(null);
+        setPin((prev) => (prev.length < maxLen ? [...prev, e.key] : prev));
       } else if (e.key === 'Backspace') {
-        handleBackspace();
+        setErrorMsg(null);
+        setPin((prev) => prev.slice(0, -1));
       } else if (e.key === 'Enter') {
-        handleSubmit();
+        submitRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, []);
 
   return (
     <div className="min-h-screen bg-background text-on-background flex items-center justify-center px-4 py-6">
@@ -193,10 +214,11 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
             <button
               id="login-btn"
               type="button"
+              disabled={isSubmitting}
               onClick={handleSubmit}
-              className="w-full min-h-[48px] h-12 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-primary active:scale-[0.99] transition-all shadow-xs whitespace-nowrap"
+              className="w-full min-h-[48px] h-12 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-primary active:scale-[0.99] disabled:opacity-60 transition-all shadow-xs whitespace-nowrap"
             >
-              <span>Masuk ke Toko</span>
+              <span>{isSubmitting ? 'Memverifikasi...' : 'Masuk ke Toko'}</span>
               <ArrowRight className="w-5 h-5" />
             </button>
 
@@ -237,18 +259,22 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
               </button>
             </div>
             <p className="text-[14px] text-on-surface-variant leading-relaxed">
-              Untuk masuk ke toko <strong className="text-on-surface">Kedai Ibu Ratna</strong>, masukkan minimal 4 digit PIN kasir (default: <span className="font-semibold tabular-nums text-primary">1234</span>) lalu tekan <strong className="text-on-surface">Masuk ke Toko</strong>.
+              Untuk masuk ke toko <strong className="text-on-surface">Kedai Ibu Ratna</strong>, gunakan Nomor HP{' '}
+              <span className="font-semibold tabular-nums text-on-surface">{initialPhone}</span> dan masukkan PIN kasir (default:{' '}
+              <span className="font-semibold tabular-nums text-primary">{DEFAULT_PIN}</span>) lalu tekan{' '}
+              <strong className="text-on-surface">Masuk ke Toko</strong>.
             </p>
             <button
               type="button"
               onClick={() => {
+                setPhone(initialPhone);
                 setPin(['1', '2', '3', '4']);
                 setErrorMsg(null);
                 setShowHelp(false);
               }}
               className="w-full h-11 rounded-xl bg-primary-container text-on-primary text-[14px] font-semibold hover:bg-primary transition-colors"
             >
-              Isi PIN Default (1234)
+              Isi Nomor &amp; PIN Default (1234)
             </button>
           </div>
         </div>

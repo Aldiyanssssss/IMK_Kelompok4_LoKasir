@@ -1,220 +1,208 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  INITIAL_CART,
-  INITIAL_PRODUCTS,
-  INITIAL_STORE,
-  INITIAL_TRANSACTIONS,
-  generateReceiptNumber,
-  getTimeLabelWIB,
-} from '../data/seed';
-import { PaymentMethod, Product, ProductCategory, StoreInfo, Transaction, TransactionItem } from '../types';
+  adjustProductStockApi,
+  archiveProductApi,
+  createProductApi,
+  createTransactionApi,
+  deleteProductPermanentlyApi,
+  fetchProductsApi,
+  fetchReportApi,
+  fetchStoreApi,
+  fetchTransactionsApi,
+  loginApi,
+  restoreProductApi,
+  toggleProductAvailabilityApi,
+  toggleStoreOpenApi,
+  updateProductApi,
+  uploadProductImageApi,
+} from '../api/client';
+import { INITIAL_STORE } from '../data/seed';
+import {
+  PaymentMethod,
+  Product,
+  ProductCategory,
+  ReportSummary,
+  StoreInfo,
+  Transaction,
+} from '../types';
 
-const STORAGE_KEY = 'lokakasir_pos_state_v1';
-
+const CART_STORAGE_KEY = 'lokakasir_pos_cart_v1';
 export const ARCHIVE_RETENTION_DAYS = 90;
-const ARCHIVE_RETENTION_MS = ARCHIVE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
-interface PersistedState {
-  store: StoreInfo;
-  products: Product[];
-  deletedProductIds: string[];
-  transactions: Transaction[];
-  sessionAddedTransactions: Transaction[];
-  cart: Record<string, number>;
-}
-
-const DEFAULT_PRODUCT_IMAGE_MAP = new Map(
-  INITIAL_PRODUCTS.map((p) => [p.id, p.image])
-);
-
-function reconcileAndPurgeProducts(
-  savedProducts: Product[],
-  savedDeletedIds: string[] = []
-): { products: Product[]; deletedProductIds: string[]; purgedCount: number } {
-  const now = Date.now();
-  const deletedSet = new Set(savedDeletedIds);
-  const existingIds = new Set<string>();
-  const keptProducts: Product[] = [];
-  let purgedCount = 0;
-
-  for (const p of savedProducts) {
-    if (deletedSet.has(p.id)) continue;
-
-    const isArchived = Boolean(p.archived);
-    const archivedAt = isArchived ? (p.archivedAt ?? now) : undefined;
-
-    // Auto-delete products archived for 90 days or longer
-    if (isArchived && archivedAt !== undefined && now - archivedAt >= ARCHIVE_RETENTION_MS) {
-      deletedSet.add(p.id);
-      purgedCount++;
-      continue;
-    }
-
-    existingIds.add(p.id);
-    const defaultImg = DEFAULT_PRODUCT_IMAGE_MAP.get(p.id);
-    const currentImg = p.image || p.imageUrl || p.imagePath;
-    const normalizedImg = defaultImg && !currentImg ? defaultImg : currentImg;
-
-    keptProducts.push({
-      ...p,
-      archived: isArchived,
-      archivedAt,
-      image: normalizedImg,
-    });
-  }
-
-  // Ensure default products missing from older storage are present (unless permanently deleted)
-  for (const def of INITIAL_PRODUCTS) {
-    if (!existingIds.has(def.id) && !deletedSet.has(def.id)) {
-      keptProducts.push({ ...def, archived: false, archivedAt: undefined });
-    }
-  }
-
-  return {
-    products: keptProducts,
-    deletedProductIds: Array.from(deletedSet),
-    purgedCount,
-  };
-}
-
-function loadInitialState(): { state: PersistedState; purgedCount: number } {
+function loadSavedCart(): Record<string, number> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<PersistedState>;
-      if (parsed.products && Array.isArray(parsed.products)) {
-        const result = reconcileAndPurgeProducts(
-          parsed.products,
-          Array.isArray(parsed.deletedProductIds) ? parsed.deletedProductIds : []
-        );
-        return {
-          state: {
-            store: parsed.store ?? INITIAL_STORE,
-            products: result.products,
-            deletedProductIds: result.deletedProductIds,
-            transactions: parsed.transactions ?? INITIAL_TRANSACTIONS,
-            sessionAddedTransactions: parsed.sessionAddedTransactions ?? [],
-            cart: parsed.cart ?? INITIAL_CART,
-          },
-          purgedCount: result.purgedCount,
-        };
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, number>;
       }
     }
   } catch {
-    // Fallback to seed data on parse failure
+    // Ignore storage read errors
   }
-  return {
-    state: {
-      store: INITIAL_STORE,
-      products: INITIAL_PRODUCTS,
-      deletedProductIds: [],
-      transactions: INITIAL_TRANSACTIONS,
-      sessionAddedTransactions: [],
-      cart: INITIAL_CART,
-    },
-    purgedCount: 0,
-  };
+  return {};
+}
+
+function reconcileCartWithProducts(
+  cart: Record<string, number>,
+  products: Product[]
+): Record<string, number> {
+  const productMap = new Map(products.map((p) => [p.id, p]));
+  const nextCart: Record<string, number> = {};
+  for (const [productId, qty] of Object.entries(cart)) {
+    const prod = productMap.get(productId);
+    if (!prod || prod.archived || !prod.available || prod.stock <= 0 || qty <= 0) {
+      continue;
+    }
+    nextCart[productId] = Math.min(qty, prod.stock);
+  }
+  return nextCart;
 }
 
 export function usePosStore() {
-  const [{ state: initialState, purgedCount: initialPurgedCount }] = useState(loadInitialState);
-  const [state, setState] = useState<PersistedState>(initialState);
+  const [store, setStore] = useState<StoreInfo>(INITIAL_STORE);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [todayReport, setTodayReport] = useState<ReportSummary | null>(null);
+  const [cart, setCart] = useState<Record<string, number>>(loadSavedCart);
+  const [autoPurgedCount, setAutoPurgedCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  const stateRef = useRef({ products, cart });
+  stateRef.current = { products, cart };
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
     } catch {
       // Ignore storage quota issues
     }
-  }, [state]);
+  }, [cart]);
 
-  const setStorePhone = useCallback((phone: string) => {
-    setState((prev) => ({
-      ...prev,
-      store: { ...prev.store, phone },
-    }));
+  const refreshData = useCallback(async () => {
+    setIsLoading(true);
+    setApiError(null);
+    try {
+      const [storeRes, productsRes, txRes, reportRes] = await Promise.all([
+        fetchStoreApi(),
+        fetchProductsApi(),
+        fetchTransactionsApi(50),
+        fetchReportApi('hari-ini'),
+      ]);
+      setStore(storeRes);
+      setProducts(productsRes.products);
+      setAutoPurgedCount(productsRes.autoPurgedCount);
+      setTransactions(txRes);
+      setTodayReport(reportRes);
+      setCart((prev) => reconcileCartWithProducts(prev, productsRes.products));
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Gagal terhubung ke server backend.';
+      setApiError(message);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
-  const toggleStoreOpen = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      store: { ...prev.store, isOpen: !prev.store.isOpen },
-    }));
+  const login = useCallback(
+    async (phone: string, pin: string): Promise<StoreInfo> => {
+      const storeData = await loginApi(phone, pin);
+      setStore(storeData);
+      await refreshData();
+      return storeData;
+    },
+    [refreshData]
+  );
+
+  const toggleStoreOpen = useCallback(async () => {
+    const updated = await toggleStoreOpenApi();
+    setStore(updated);
+    return updated;
   }, []);
 
   const updateCartQty = useCallback((productId: string, delta: number) => {
-    setState((prev) => {
-      const product = prev.products.find((p) => p.id === productId);
+    setCart((prev) => {
+      const product = stateRef.current.products.find((p) => p.id === productId);
       const maxStock = product ? product.stock : 99;
-      const currentQty = prev.cart[productId] || 0;
+      const currentQty = prev[productId] || 0;
       const nextQty = Math.max(0, Math.min(maxStock, currentQty + delta));
-      const nextCart = { ...prev.cart };
+      const nextCart = { ...prev };
       if (nextQty === 0) {
         delete nextCart[productId];
       } else {
         nextCart[productId] = nextQty;
       }
-      return { ...prev, cart: nextCart };
+      return nextCart;
     });
   }, []);
 
   const clearCart = useCallback(() => {
-    setState((prev) => ({ ...prev, cart: {} }));
+    setCart({});
   }, []);
 
-  const adjustProductStock = useCallback((productId: string, delta: number) => {
-    setState((prev) => ({
-      ...prev,
-      products: prev.products.map((p) => {
-        if (p.id !== productId) return p;
-        const nextStock = Math.max(0, p.stock + delta);
-        const nextAvailable = nextStock === 0 ? false : delta > 0 ? true : p.available;
-        return { ...p, stock: nextStock, available: nextAvailable };
-      }),
-    }));
+  const adjustProductStock = useCallback(async (productId: string, delta: number) => {
+    const updated = await adjustProductStockApi(productId, delta);
+    setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p)));
+    setCart((prev) => {
+      if (prev[productId] === undefined) return prev;
+      if (!updated.available || updated.stock === 0) {
+        const next = { ...prev };
+        delete next[productId];
+        return next;
+      }
+      if (prev[productId] > updated.stock) {
+        return { ...prev, [productId]: updated.stock };
+      }
+      return prev;
+    });
+    return updated;
   }, []);
 
-  const toggleProductAvailability = useCallback((productId: string) => {
-    setState((prev) => ({
-      ...prev,
-      products: prev.products.map((p) => {
-        if (p.id !== productId) return p;
-        const nextAvailable = !p.available;
-        const nextStock = nextAvailable && p.stock === 0 ? 1 : p.stock;
-        return { ...p, available: nextAvailable, stock: nextStock };
-      }),
-    }));
+  const toggleProductAvailability = useCallback(async (productId: string) => {
+    const updated = await toggleProductAvailabilityApi(productId);
+    setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p)));
+    setCart((prev) => {
+      if (prev[productId] === undefined) return prev;
+      if (!updated.available || updated.stock === 0) {
+        const next = { ...prev };
+        delete next[productId];
+        return next;
+      }
+      return prev;
+    });
+    return updated;
   }, []);
 
   const addProduct = useCallback(
-    (payload: {
+    async (payload: {
       name: string;
       price: number;
       stock: number;
       category: ProductCategory;
       image?: string;
+      imageFile?: File;
     }) => {
-      const newProduct: Product = {
-        id: `prod-${Date.now()}`,
+      let imageUrl = payload.image;
+      if (payload.imageFile) {
+        imageUrl = await uploadProductImageApi(payload.imageFile);
+      }
+      const created = await createProductApi({
         name: payload.name.trim(),
         price: payload.price,
         stock: Math.max(0, payload.stock),
         category: payload.category,
-        available: payload.stock > 0,
-        archived: false,
-        image: payload.image,
-      };
-      setState((prev) => ({
-        ...prev,
-        products: [newProduct, ...prev.products],
-      }));
-      return newProduct;
+        image: imageUrl,
+      });
+      setProducts((prev) => [created, ...prev]);
+      return created;
     },
     []
   );
 
   const updateProduct = useCallback(
-    (
+    async (
       productId: string,
       payload: {
         name: string;
@@ -223,171 +211,109 @@ export function usePosStore() {
         category: ProductCategory;
         available: boolean;
         image?: string;
+        imageFile?: File;
       }
     ) => {
-      setState((prev) => {
-        const nextStock = Math.max(0, payload.stock);
-        const nextAvailable = nextStock === 0 ? false : payload.available;
-        const nextProducts = prev.products.map((p) => {
-          if (p.id !== productId) return p;
-          const keptImage =
-            payload.image !== undefined
-              ? payload.image
-              : p.image ?? p.imageUrl ?? p.imagePath;
-          return {
-            ...p,
-            // Preserve exact product id so historical transaction relations stay intact
-            name: payload.name.trim(),
-            price: payload.price,
-            stock: nextStock,
-            category: payload.category,
-            available: nextAvailable,
-            image: keptImage,
-            imageUrl: undefined,
-            imagePath: undefined,
-          };
-        });
-
-        // Keep active cart aligned if stock dropped or product became unavailable
-        const nextCart = { ...prev.cart };
-        if (nextCart[productId] !== undefined) {
-          if (!nextAvailable || nextStock === 0) {
-            delete nextCart[productId];
-          } else if (nextCart[productId] > nextStock) {
-            nextCart[productId] = nextStock;
-          }
-        }
-
-        return {
-          ...prev,
-          products: nextProducts,
-          cart: nextCart,
-        };
+      let imageUrl = payload.image;
+      if (payload.imageFile) {
+        imageUrl = await uploadProductImageApi(payload.imageFile);
+      }
+      const updated = await updateProductApi(productId, {
+        name: payload.name.trim(),
+        price: payload.price,
+        stock: Math.max(0, payload.stock),
+        category: payload.category,
+        available: payload.stock > 0 ? payload.available : false,
+        image: imageUrl,
       });
+      setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p)));
+      setCart((prev) => {
+        if (prev[productId] === undefined) return prev;
+        const next = { ...prev };
+        if (!updated.available || updated.stock === 0) {
+          delete next[productId];
+        } else if (next[productId] > updated.stock) {
+          next[productId] = updated.stock;
+        }
+        return next;
+      });
+      return updated;
     },
     []
   );
 
-  const archiveProduct = useCallback((productId: string) => {
-    setState((prev) => {
-      const nextCart = { ...prev.cart };
-      delete nextCart[productId];
-      return {
-        ...prev,
-        products: prev.products.map((p) =>
-          p.id === productId
-            ? { ...p, archived: true, available: false, archivedAt: Date.now() }
-            : p
-        ),
-        cart: nextCart,
-      };
+  const archiveProduct = useCallback(async (productId: string) => {
+    const updated = await archiveProductApi(productId);
+    setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p)));
+    setCart((prev) => {
+      if (prev[productId] === undefined) return prev;
+      const next = { ...prev };
+      delete next[productId];
+      return next;
     });
+    return updated;
   }, []);
 
-  const restoreProduct = useCallback((productId: string) => {
-    setState((prev) => ({
-      ...prev,
-      products: prev.products.map((p) =>
-        p.id === productId
-          ? { ...p, archived: false, archivedAt: undefined, available: p.stock > 0 }
-          : p
-      ),
-    }));
+  const restoreProduct = useCallback(async (productId: string) => {
+    const updated = await restoreProductApi(productId);
+    setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p)));
+    return updated;
   }, []);
 
-  const permanentlyDeleteProduct = useCallback((productId: string) => {
-    setState((prev) => {
-      const nextCart = { ...prev.cart };
-      delete nextCart[productId];
-      const nextDeletedIds = prev.deletedProductIds.includes(productId)
-        ? prev.deletedProductIds
-        : [...prev.deletedProductIds, productId];
-      return {
-        ...prev,
-        products: prev.products.filter((p) => p.id !== productId),
-        deletedProductIds: nextDeletedIds,
-        cart: nextCart,
-      };
+  const permanentlyDeleteProduct = useCallback(async (productId: string) => {
+    await deleteProductPermanentlyApi(productId);
+    setProducts((prev) => prev.filter((p) => p.id !== productId));
+    setCart((prev) => {
+      if (prev[productId] === undefined) return prev;
+      const next = { ...prev };
+      delete next[productId];
+      return next;
     });
   }, []);
 
   const completeOrder = useCallback(
-    (method: PaymentMethod, cashReceived?: number): Transaction => {
-      let createdTx!: Transaction;
-      setState((prev) => {
-        const items: TransactionItem[] = [];
-        let total = 0;
+    async (method: PaymentMethod, cashReceived?: number): Promise<Transaction> => {
+      const items = Object.entries(stateRef.current.cart)
+        .filter(([, qty]) => qty > 0)
+        .map(([productId, qty]) => ({ productId, qty }));
 
-        for (const [productId, qty] of Object.entries(prev.cart)) {
-          if (qty <= 0) continue;
-          const prod = prev.products.find((p) => p.id === productId);
-          if (!prod) continue;
-          items.push({
-            productId: prod.id,
-            name: prod.name,
-            price: prod.price,
-            qty,
-            category: prod.category,
-          });
-          total += prod.price * qty;
-        }
+      if (items.length === 0) {
+        throw new Error('Keranjang pesanan masih kosong.');
+      }
 
-        const seq = 33 + prev.sessionAddedTransactions.length;
-        const receiptNo = generateReceiptNumber(seq);
-        const timeLabel = getTimeLabelWIB();
-        const summaryText =
-          items.map((item) => (item.qty > 1 ? `${item.name} (${item.qty})` : item.name)).join(', ') ||
-          'Transaksi Kasir';
-
-        const change =
-          method === 'tunai' && typeof cashReceived === 'number'
-            ? Math.max(0, cashReceived - total)
-            : 0;
-
-        createdTx = {
-          id: `tx-${Date.now()}`,
-          receiptNo,
-          timeLabel,
-          timestamp: Date.now(),
-          method,
-          total,
-          cashReceived: method === 'tunai' ? cashReceived : undefined,
-          change: method === 'tunai' ? change : 0,
-          items,
-          summaryText,
-        };
-
-        // Deduct purchased quantities from stock
-        const updatedProducts = prev.products.map((prod) => {
-          const orderedQty = prev.cart[prod.id] || 0;
-          if (orderedQty <= 0) return prod;
-          const nextStock = Math.max(0, prod.stock - orderedQty);
-          return {
-            ...prod,
-            stock: nextStock,
-            available: nextStock > 0 ? prod.available : false,
-          };
-        });
-
-        return {
-          ...prev,
-          products: updatedProducts,
-          transactions: [createdTx, ...prev.transactions],
-          sessionAddedTransactions: [createdTx, ...prev.sessionAddedTransactions],
-        };
+      const res = await createTransactionApi({
+        method,
+        cashReceived: method === 'tunai' ? cashReceived : undefined,
+        items,
       });
-      return createdTx;
+
+      setProducts(res.products);
+      setTransactions((prev) => [res.transaction, ...prev]);
+
+      // Refresh today's SQL report so Beranda stays in sync
+      try {
+        const latestReport = await fetchReportApi('hari-ini');
+        setTodayReport(latestReport);
+      } catch {
+        // Non-blocking report refresh
+      }
+
+      return res.transaction;
     },
     []
   );
 
   return {
-    store: state.store,
-    products: state.products,
-    transactions: state.transactions,
-    sessionAddedTransactions: state.sessionAddedTransactions,
-    cart: state.cart,
-    setStorePhone,
+    store,
+    products,
+    transactions,
+    todayReport,
+    cart,
+    isLoading,
+    apiError,
+    autoPurgedCount,
+    refreshData,
+    login,
     toggleStoreOpen,
     updateCartQty,
     clearCart,
@@ -398,7 +324,6 @@ export function usePosStore() {
     archiveProduct,
     restoreProduct,
     permanentlyDeleteProduct,
-    autoPurgedCount: initialPurgedCount,
     completeOrder,
   };
 }

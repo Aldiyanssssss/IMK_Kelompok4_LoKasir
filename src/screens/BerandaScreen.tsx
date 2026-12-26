@@ -9,15 +9,15 @@ import {
   ShoppingBag,
   X,
 } from 'lucide-react';
-import { HISTORICAL_REPORT_BASELINES, formatRupiah } from '../data/seed';
-import { Product, ScreenId, StoreInfo, Transaction } from '../types';
+import { formatRupiah } from '../data/seed';
+import { Product, ReportSummary, ScreenId, StoreInfo, Transaction } from '../types';
 import { AppShell } from '../components/AppShell';
 
 interface BerandaScreenProps {
   store: StoreInfo;
   products: Product[];
   transactions: Transaction[];
-  sessionAddedTransactions: Transaction[];
+  todayReport: ReportSummary | null;
   onNavigate: (screen: ScreenId) => void;
   onToggleStoreOpen: () => void;
   onLogout: () => void;
@@ -28,7 +28,7 @@ export function BerandaScreen({
   store,
   products,
   transactions,
-  sessionAddedTransactions,
+  todayReport,
   onNavigate,
   onToggleStoreOpen,
   onLogout,
@@ -43,18 +43,10 @@ export function BerandaScreen({
   );
   const alertProducts = products.filter((p) => !p.archived && (!p.available || p.stock <= 5));
 
-  const baseline = HISTORICAL_REPORT_BASELINES['hari-ini'];
-  const sessionTunai = sessionAddedTransactions
-    .filter((t) => t.method === 'tunai')
-    .reduce((acc, t) => acc + t.total, 0);
-  const sessionQris = sessionAddedTransactions
-    .filter((t) => t.method === 'qris')
-    .reduce((acc, t) => acc + t.total, 0);
-
-  const todayTotal = baseline.baseSales + sessionTunai + sessionQris;
-  const todayTunai = baseline.baseTunai + sessionTunai;
-  const todayQris = baseline.baseQris + sessionQris;
-  const todayCount = baseline.baseTransactions + sessionAddedTransactions.length;
+  const todayTotal = todayReport?.totalSales ?? 0;
+  const todayTunai = todayReport?.tunaiTotal ?? 0;
+  const todayQris = todayReport?.qrisTotal ?? 0;
+  const todayCount = todayReport?.totalTransactions ?? 0;
 
   const catalogText = [
     `*Menu ${store.name}*`,
@@ -76,6 +68,18 @@ export function BerandaScreen({
     } catch {
       onShowToast('Katalog siap dibagikan ke WhatsApp');
     }
+  };
+
+  const handleShareWhatsApp = async () => {
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(catalogText)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    try {
+      await navigator.clipboard.writeText(catalogText);
+    } catch {
+      // Clipboard optional in sandbox
+    }
+    onShowToast('Membuka WhatsApp untuk membagikan katalog');
+    setShowCatalogModal(false);
   };
 
   return (
@@ -264,10 +268,7 @@ export function BerandaScreen({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  handleCopyCatalog();
-                  setShowCatalogModal(false);
-                }}
+                onClick={handleShareWhatsApp}
                 className="h-12 rounded-xl bg-primary-container text-on-primary text-[14px] font-semibold flex items-center justify-center gap-2 hover:bg-primary"
               >
                 <Share2 className="w-4 h-4" />

@@ -15,7 +15,7 @@ interface PembayaranScreenProps {
   products: Product[];
   cart: Record<string, number>;
   onBackToPos: () => void;
-  onCompleteOrder: (method: PaymentMethod, cashReceived?: number) => Transaction;
+  onCompleteOrder: (method: PaymentMethod, cashReceived?: number) => Promise<Transaction>;
   onFinishAndNewTransaction: (toastMessage: string) => void;
 }
 
@@ -46,6 +46,8 @@ export function PembayaranScreen({
   const [cashReceived, setCashReceived] = useState<number>(defaultCash);
   const [completedTx, setCompletedTx] = useState<Transaction | null>(null);
   const [cashError, setCashError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const changeAmount = Math.max(0, cashReceived - totalBill);
 
@@ -74,14 +76,24 @@ export function PembayaranScreen({
     setCashReceived(parsed);
   };
 
-  const handleComplete = () => {
-    if (totalItems === 0) return;
+  const handleComplete = async () => {
+    if (totalItems === 0 || isSubmitting) return;
+    setSubmitError(null);
     if (method === 'tunai' && cashReceived < totalBill) {
       setCashError(`Uang diterima kurang ${formatRupiah(totalBill - cashReceived)}`);
       return;
     }
-    const tx = onCompleteOrder(method, method === 'tunai' ? cashReceived : undefined);
-    setCompletedTx(tx);
+    setIsSubmitting(true);
+    try {
+      const tx = await onCompleteOrder(method, method === 'tunai' ? cashReceived : undefined);
+      setCompletedTx(tx);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : 'Gagal menyimpan transaksi ke server.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handlePrintReceipt = () => {
@@ -91,9 +103,6 @@ export function PembayaranScreen({
     } catch {
       // Ignore print failures inside sandboxed iframes
     }
-    onFinishAndNewTransaction(
-      `Struk berhasil dicetak • Transaksi ${formatRupiah(completedTx.total)} tersimpan`
-    );
   };
 
   const handleNewTransaction = () => {
@@ -121,7 +130,7 @@ export function PembayaranScreen({
       </header>
 
       {/* Main Checkout Canvas */}
-      <main className="flex-1 w-full max-w-md md:max-w-3xl mx-auto px-4 md:px-6 pt-5 pb-28">
+      <main className="flex-1 w-full max-w-md md:max-w-3xl mx-auto px-4 md:px-6 pt-5 pb-28 no-print">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
           {/* Order Summary Card */}
           <section className="md:col-span-5 bg-surface-container-lowest rounded-xl border border-outline-variant p-4 shadow-xs">
@@ -336,14 +345,17 @@ export function PembayaranScreen({
 
       {/* Sticky Bottom CTA */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-surface-container-lowest border-t border-outline-variant px-4 py-3 shadow-xs no-print">
-        <div className="max-w-md md:max-w-3xl mx-auto">
+        <div className="max-w-md md:max-w-3xl mx-auto space-y-2">
+          {submitError && (
+            <p className="text-[12px] font-medium text-error text-center">{submitError}</p>
+          )}
           <button
             type="button"
-            disabled={totalItems === 0}
+            disabled={totalItems === 0 || isSubmitting}
             onClick={handleComplete}
             className="w-full min-h-[48px] h-12 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-primary active:scale-[0.98] disabled:opacity-40 transition-all duration-150 shadow-xs"
           >
-            <span>Selesaikan Transaksi</span>
+            <span>{isSubmitting ? 'Menyimpan Transaksi...' : 'Selesaikan Transaksi'}</span>
             <Check className="w-5 h-5" />
           </button>
         </div>
@@ -353,13 +365,16 @@ export function PembayaranScreen({
       {completedTx && (
         <div
           id="success-modal"
-          className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 print:static print:bg-transparent print:backdrop-blur-none print:block print:p-0"
         >
-          <div className="bg-surface-container-lowest w-full max-w-md rounded-t-2xl sm:rounded-2xl p-6 space-y-5 shadow-xl border border-outline-variant/60">
+          <div className="bg-surface-container-lowest w-full max-w-md rounded-t-2xl sm:rounded-2xl p-6 space-y-5 shadow-xl border border-outline-variant/60 print:max-w-none print:rounded-none print:shadow-none print:border-0">
             <div className="text-center space-y-2">
               <div className="w-16 h-16 mx-auto rounded-full bg-primary-fixed/50 flex items-center justify-center">
                 <CheckCircle2 className="w-9 h-9 text-primary-container" />
               </div>
+              <p className="hidden print:block text-[13px] font-semibold text-on-surface-variant">
+                {store.name}
+              </p>
               <h3 className="text-[22px] font-bold text-on-surface">Transaksi Berhasil!</h3>
               <p className="text-[12px] text-on-surface-variant tabular-nums">
                 Struk #{completedTx.receiptNo} · Hari ini, {completedTx.timeLabel}

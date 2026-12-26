@@ -27,15 +27,15 @@ function getRemainingArchiveDays(archivedAt?: number): number {
 interface ProdukScreenProps {
   store: StoreInfo;
   products: Product[];
-  onAdjustStock: (productId: string, delta: number) => void;
-  onToggleAvailability: (productId: string) => void;
+  onAdjustStock: (productId: string, delta: number) => Promise<unknown> | void;
+  onToggleAvailability: (productId: string) => Promise<unknown> | void;
   onAddProduct: (payload: {
     name: string;
     price: number;
     stock: number;
     category: ProductCategory;
-    image?: string;
-  }) => void;
+    imageFile?: File;
+  }) => Promise<unknown> | void;
   onUpdateProduct: (
     productId: string,
     payload: {
@@ -45,11 +45,12 @@ interface ProdukScreenProps {
       category: ProductCategory;
       available: boolean;
       image?: string;
+      imageFile?: File;
     }
-  ) => void;
-  onArchiveProduct: (productId: string) => void;
-  onRestoreProduct: (productId: string) => void;
-  onPermanentlyDeleteProduct: (productId: string) => void;
+  ) => Promise<unknown> | void;
+  onArchiveProduct: (productId: string) => Promise<unknown> | void;
+  onRestoreProduct: (productId: string) => Promise<unknown> | void;
+  onPermanentlyDeleteProduct: (productId: string) => Promise<unknown> | void;
   onNavigate: (screen: ScreenId) => void;
   onLogout: () => void;
   onShowToast: (msg: string) => void;
@@ -381,9 +382,15 @@ export function ProdukScreen({
                       </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          onRestoreProduct(product.id);
-                          onShowToast(`"${product.name}" diaktifkan kembali`);
+                        onClick={async () => {
+                          try {
+                            await onRestoreProduct(product.id);
+                            onShowToast(`"${product.name}" diaktifkan kembali`);
+                          } catch (err) {
+                            onShowToast(
+                              err instanceof Error ? err.message : 'Gagal memulihkan produk'
+                            );
+                          }
                         }}
                         className="min-h-[38px] px-3.5 rounded-lg bg-primary-fixed text-primary text-[13px] font-semibold flex items-center gap-1.5 hover:bg-primary-fixed-dim/60 active:scale-95 transition-all whitespace-nowrap shrink-0"
                       >
@@ -441,12 +448,20 @@ export function ProdukScreen({
                         <input
                           type="checkbox"
                           checked={product.available && product.stock > 0}
-                          onChange={() => {
+                          onChange={async () => {
                             const nextState = !(product.available && product.stock > 0);
-                            onToggleAvailability(product.id);
-                            onShowToast(
-                              nextState ? 'Produk ditandai Tersedia' : 'Produk ditandai Habis'
-                            );
+                            try {
+                              await onToggleAvailability(product.id);
+                              onShowToast(
+                                nextState ? 'Produk ditandai Tersedia' : 'Produk ditandai Habis'
+                              );
+                            } catch (err) {
+                              onShowToast(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Gagal memperbarui status produk'
+                              );
+                            }
                           }}
                           className="sr-only toggle-input"
                         />
@@ -478,8 +493,8 @@ export function ProdukScreen({
       {showAddModal && (
         <AddProductModal
           onClose={() => setShowAddModal(false)}
-          onAddProduct={(payload) => {
-            onAddProduct(payload);
+          onAddProduct={async (payload) => {
+            await onAddProduct(payload);
             onShowToast(`Produk "${payload.name}" berhasil ditambahkan`);
           }}
         />
@@ -489,8 +504,8 @@ export function ProdukScreen({
         <EditProductModal
           product={editingProduct}
           onClose={() => setEditingProduct(null)}
-          onSaveProduct={(id, payload) => {
-            onUpdateProduct(id, payload);
+          onSaveProduct={async (id, payload) => {
+            await onUpdateProduct(id, payload);
             onShowToast(`Perubahan "${payload.name}" disimpan`);
           }}
         />
@@ -501,11 +516,15 @@ export function ProdukScreen({
           product={deletingProduct}
           mode="archive"
           onCancel={() => setDeletingProduct(null)}
-          onConfirm={() => {
+          onConfirm={async () => {
             const targetName = deletingProduct.name;
-            onArchiveProduct(deletingProduct.id);
-            setDeletingProduct(null);
-            onShowToast(`"${targetName}" dipindahkan ke Diarsipkan`);
+            try {
+              await onArchiveProduct(deletingProduct.id);
+              setDeletingProduct(null);
+              onShowToast(`"${targetName}" dipindahkan ke Diarsipkan`);
+            } catch (err) {
+              onShowToast(err instanceof Error ? err.message : 'Gagal mengarsipkan produk');
+            }
           }}
         />
       )}
@@ -515,11 +534,15 @@ export function ProdukScreen({
           product={permanentDeleteProduct}
           mode="permanent"
           onCancel={() => setPermanentDeleteProduct(null)}
-          onConfirm={() => {
+          onConfirm={async () => {
             const targetName = permanentDeleteProduct.name;
-            onPermanentlyDeleteProduct(permanentDeleteProduct.id);
-            setPermanentDeleteProduct(null);
-            onShowToast(`"${targetName}" dihapus permanen`);
+            try {
+              await onPermanentlyDeleteProduct(permanentDeleteProduct.id);
+              setPermanentDeleteProduct(null);
+              onShowToast(`"${targetName}" dihapus permanen`);
+            } catch (err) {
+              onShowToast(err instanceof Error ? err.message : 'Gagal menghapus produk');
+            }
           }}
         />
       )}

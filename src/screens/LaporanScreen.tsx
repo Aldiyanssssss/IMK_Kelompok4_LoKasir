@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Banknote,
   CheckCircle2,
@@ -7,102 +7,105 @@ import {
   Share2,
   TrendingUp,
 } from 'lucide-react';
-import { HISTORICAL_REPORT_BASELINES, formatRupiah } from '../data/seed';
-import { Product, ReportPeriod, ScreenId, StoreInfo, Transaction } from '../types';
+import { fetchReportApi } from '../api/client';
+import { formatRupiah } from '../data/seed';
+import { Product, ReportPeriod, ReportSummary, ScreenId, StoreInfo } from '../types';
 import { AppShell } from '../components/AppShell';
 
 interface LaporanScreenProps {
   store: StoreInfo;
   products: Product[];
-  sessionAddedTransactions: Transaction[];
+  transactionCount: number;
   onNavigate: (screen: ScreenId) => void;
   onLogout: () => void;
   onShowToast: (msg: string) => void;
 }
 
-const BASE_TOP_ITEMS = [
-  { name: 'Es Kopi Susu Gula Aren', sold: 18, category: 'Minuman', revenue: 324000 },
-  { name: 'Nasi Goreng Spesial', sold: 14, category: 'Makanan', revenue: 350000 },
-  { name: 'Pisang Bakar Keju', sold: 11, category: 'Snack', revenue: 165000 },
-];
+const DEFAULT_REPORT: Record<ReportPeriod, ReportSummary> = {
+  'hari-ini': {
+    period: 'hari-ini',
+    subtitle: 'Hari Ini • Shift Pagi–Malam',
+    totalSales: 0,
+    totalTransactions: 0,
+    averagePerBuyer: 0,
+    tunaiTotal: 0,
+    qrisTotal: 0,
+    tunaiPct: 50,
+    qrisPct: 50,
+    trend: '0,0%',
+    topMenus: [],
+  },
+  '7-hari': {
+    period: '7-hari',
+    subtitle: '7 Hari Terakhir • Rekap Mingguan',
+    totalSales: 0,
+    totalTransactions: 0,
+    averagePerBuyer: 0,
+    tunaiTotal: 0,
+    qrisTotal: 0,
+    tunaiPct: 50,
+    qrisPct: 50,
+    trend: '0,0%',
+    topMenus: [],
+  },
+  'bulan-ini': {
+    period: 'bulan-ini',
+    subtitle: 'Bulan Ini • Rekap Bulanan',
+    totalSales: 0,
+    totalTransactions: 0,
+    averagePerBuyer: 0,
+    tunaiTotal: 0,
+    qrisTotal: 0,
+    tunaiPct: 50,
+    qrisPct: 50,
+    trend: '0,0%',
+    topMenus: [],
+  },
+};
 
 export function LaporanScreen({
   store,
   products,
-  sessionAddedTransactions,
+  transactionCount,
   onNavigate,
   onLogout,
   onShowToast,
 }: LaporanScreenProps) {
   const [period, setPeriod] = useState<ReportPeriod>('hari-ini');
+  const [report, setReport] = useState<ReportSummary>(DEFAULT_REPORT['hari-ini']);
+  const [isLoadingReport, setIsLoadingReport] = useState(true);
 
   const alertProducts = products.filter((p) => !p.archived && (!p.available || p.stock <= 5));
 
-  const report = useMemo(() => {
-    const base = HISTORICAL_REPORT_BASELINES[period];
-    const sessionTunai = sessionAddedTransactions
-      .filter((t) => t.method === 'tunai')
-      .reduce((acc, t) => acc + t.total, 0);
-    const sessionQris = sessionAddedTransactions
-      .filter((t) => t.method === 'qris')
-      .reduce((acc, t) => acc + t.total, 0);
-
-    const totalSales = base.baseSales + sessionTunai + sessionQris;
-    const totalTransactions = base.baseTransactions + sessionAddedTransactions.length;
-    const averagePerBuyer = totalTransactions > 0 ? Math.round(totalSales / totalTransactions) : 0;
-
-    const tunaiTotal = base.baseTunai + sessionTunai;
-    const qrisTotal = base.baseQris + sessionQris;
-    const tunaiPct = totalSales > 0 ? Math.round((tunaiTotal / totalSales) * 100) : 50;
-    const qrisPct = 100 - tunaiPct;
-
-    return {
-      subtitle: base.subtitle,
-      trend: base.trend,
-      totalSales,
-      totalTransactions,
-      averagePerBuyer,
-      tunaiTotal,
-      qrisTotal,
-      tunaiPct,
-      qrisPct,
-    };
-  }, [period, sessionAddedTransactions]);
-
-  const topThreeMenus = useMemo(() => {
-    const multiplier = period === 'hari-ini' ? 1 : period === '7-hari' ? 6 : 14;
-    const map = new Map<string, { name: string; sold: number; category: string; revenue: number }>();
-
-    for (const item of BASE_TOP_ITEMS) {
-      map.set(item.name, {
-        name: item.name,
-        sold: item.sold * multiplier,
-        category: item.category,
-        revenue: item.revenue * multiplier,
-      });
-    }
-
-    for (const tx of sessionAddedTransactions) {
-      for (const line of tx.items) {
-        const existing = map.get(line.name);
-        if (existing) {
-          existing.sold += line.qty;
-          existing.revenue += line.qty * line.price;
-        } else {
-          map.set(line.name, {
-            name: line.name,
-            sold: line.qty,
-            category: line.category,
-            revenue: line.qty * line.price,
-          });
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoadingReport(true);
+    fetchReportApi(period)
+      .then((data) => {
+        if (!cancelled) {
+          setReport(data);
         }
-      }
-    }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setReport(DEFAULT_REPORT[period]);
+          onShowToast(
+            err instanceof Error ? err.message : 'Gagal memuat laporan dari server.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingReport(false);
+        }
+      });
 
-    return Array.from(map.values())
-      .sort((a, b) => b.revenue - a.revenue)
-      .slice(0, 3);
-  }, [period, sessionAddedTransactions]);
+    return () => {
+      cancelled = true;
+    };
+  }, [period, transactionCount, onShowToast]);
+
+  const topThreeMenus = report.topMenus;
 
   const handleDownloadReport = () => {
     const textContent = [
@@ -133,7 +136,7 @@ export function LaporanScreen({
     } catch {
       // Fallback safely
     }
-    onShowToast('Rekap PDF berhasil diunduh');
+    onShowToast('Rekap laporan (.txt) berhasil diunduh');
   };
 
   const handleShareWhatsApp = async () => {
@@ -145,12 +148,13 @@ export function LaporanScreen({
       `QRIS: ${formatRupiah(report.qrisTotal)} (${report.qrisPct}%)`,
     ].join('\n');
 
+    window.open(`https://wa.me/?text=${encodeURIComponent(summary)}`, '_blank', 'noopener,noreferrer');
     try {
       await navigator.clipboard.writeText(summary);
     } catch {
       // Clipboard optional in sandbox
     }
-    onShowToast('Ringkasan laporan disalin untuk WhatsApp');
+    onShowToast('Membuka WhatsApp untuk membagikan laporan');
   };
 
   return (
@@ -173,7 +177,13 @@ export function LaporanScreen({
           </div>
           <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary">
             <CheckCircle2 className="w-4 h-4" />
-            <span>{store.isOpen ? 'Shift Aktif' : 'Shift Tutup'}</span>
+            <span>
+              {isLoadingReport
+                ? 'Memuat data...'
+                : store.isOpen
+                ? 'Shift Aktif'
+                : 'Shift Tutup'}
+            </span>
           </div>
         </section>
 
@@ -347,7 +357,12 @@ export function LaporanScreen({
             </div>
 
             <div className="space-y-2.5">
-              {topThreeMenus.map((item, index) => {
+              {topThreeMenus.length === 0 ? (
+                <div className="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 text-center text-[13px] text-on-surface-variant">
+                  Belum ada penjualan pada periode ini.
+                </div>
+              ) : (
+                topThreeMenus.map((item, index) => {
                 const sharePct =
                   report.totalSales > 0
                     ? ((item.revenue / report.totalSales) * 100).toFixed(1).replace('.', ',')
@@ -388,7 +403,8 @@ export function LaporanScreen({
                     </div>
                   </div>
                 );
-              })}
+              })
+              )}
             </div>
           </section>
         </div>
@@ -404,7 +420,7 @@ export function LaporanScreen({
             className="h-12 min-h-[48px] px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-surface-container active:scale-95 transition-all duration-150"
           >
             <FileDown className="w-5 h-5 text-primary" />
-            <span>Unduh Rekap PDF</span>
+            <span>Unduh Rekap (.txt)</span>
           </button>
           <button
             type="button"

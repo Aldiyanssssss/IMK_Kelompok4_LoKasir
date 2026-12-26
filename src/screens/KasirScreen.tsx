@@ -30,6 +30,7 @@ const CATEGORIES: Array<'Semua' | ProductCategory> = [
   'Minuman',
   'Paket',
   'Snack',
+  'Lainnya',
 ];
 
 export function KasirScreen({
