@@ -6,18 +6,20 @@
 USE lokakasir_db;
 
 -- ----------------------------------------------------------------------------
--- 1. Data Toko Default (PIN default: 1234)
+-- 1. Data Toko Default (PIN default 6 digit: 123456)
 -- ----------------------------------------------------------------------------
 INSERT INTO stores (id, name, phone, pin_hash, is_open)
 VALUES (
   'store-kedai-ratna',
   'Kedai Ibu Ratna',
   '0812-3456-7890',
-  'pbkdf2_sha256$100000$lokakasir_seed_salt_v1$ff4af2119532f898991d801bc3f59b907e5682b6ab4121c00bb67cac2a8d1f1d',
+  'pbkdf2_sha256$100000$lokakasir_seed_salt_v1$db9fe5465f64a73110664ce2f31e8add9aa45d59165bfb04e4ef339d9d22b459',
   1
 )
 ON DUPLICATE KEY UPDATE
   name = VALUES(name),
+  phone = VALUES(phone),
+  pin_hash = VALUES(pin_hash),
   is_open = VALUES(is_open);
 
 -- ----------------------------------------------------------------------------

@@ -10,7 +10,7 @@ ReportPeriod = Literal["hari-ini", "7-hari", "bulan-ini"]
 
 class LoginRequest(BaseModel):
     phone: str = Field(..., min_length=6, max_length=32)
-    pin: str = Field(..., min_length=4, max_length=6)
+    pin: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
 
 
 class StoreOut(BaseModel):

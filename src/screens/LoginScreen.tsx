@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Delete, HelpCircle, Smartphone, Store, X } from 'lucide-react';
 
-const DEFAULT_PIN = '1234';
+const DEFAULT_PIN = '123456';
 
 interface LoginScreenProps {
   initialPhone: string;
@@ -9,8 +9,8 @@ interface LoginScreenProps {
 }
 
 export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
-  const [phone, setPhone] = useState(initialPhone);
-  const [pin, setPin] = useState<string[]>(['1', '2', '3', '4']);
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -34,14 +34,24 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
 
   const handleSubmit = async () => {
     if (isSubmitting) return;
-    if (pin.length < 4) {
-      setErrorMsg('Masukkan minimal 4 digit PIN toko');
+    const trimmedPhone = phone.trim();
+    const phoneDigits = trimmedPhone.replace(/\D/g, '');
+    if (!trimmedPhone) {
+      setErrorMsg('Masukkan nomor HP toko');
+      return;
+    }
+    if (phoneDigits.length < 6) {
+      setErrorMsg('Nomor HP toko minimal 6 digit');
+      return;
+    }
+    if (pin.length !== maxLen) {
+      setErrorMsg('Masukkan 6 digit PIN toko');
       return;
     }
     setErrorMsg(null);
     setIsSubmitting(true);
     try {
-      await onLogin(phone.trim() || initialPhone, pin.join(''));
+      await onLogin(trimmedPhone, pin.join(''));
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -116,7 +126,10 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
                   id="phone-input"
                   type="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setErrorMsg(null);
+                    setPhone(e.target.value);
+                  }}
                   placeholder="08xx-xxxx-xxxx"
                   className="w-full h-12 pl-10 pr-4 bg-surface-container-lowest border border-outline-variant rounded-xl text-[16px] text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-all"
                 />
@@ -268,13 +281,13 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
               type="button"
               onClick={() => {
                 setPhone(initialPhone);
-                setPin(['1', '2', '3', '4']);
+                setPin(DEFAULT_PIN.split(''));
                 setErrorMsg(null);
                 setShowHelp(false);
               }}
               className="w-full h-11 rounded-xl bg-primary-container text-on-primary text-[14px] font-semibold hover:bg-primary transition-colors"
             >
-              Isi Nomor &amp; PIN Default (1234)
+              Isi Nomor &amp; PIN Default ({DEFAULT_PIN})
             </button>
           </div>
         </div>
