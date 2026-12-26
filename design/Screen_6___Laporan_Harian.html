@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>LokaKasir — Laporan Harian</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#663500",
+            "surface-variant": "#dae2fd",
+            "secondary-container": "#fe932c",
+            "secondary": "#904d00",
+            "outline-variant": "#bdc9c6",
+            "primary-container": "#0f766e",
+            "error": "#ba1a1a",
+            "surface-bright": "#faf8ff",
+            "tertiary-container": "#cf1b1e",
+            "tertiary-fixed-dim": "#ffb4ab",
+            "on-secondary": "#ffffff",
+            "secondary-fixed": "#ffdcc3",
+            "inverse-on-surface": "#eef0ff",
+            "surface": "#faf8ff",
+            "primary-fixed-dim": "#80d5cb",
+            "on-primary-fixed": "#00201d",
+            "on-primary": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "outline": "#6e7977",
+            "on-secondary-fixed": "#2f1500",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#ffdad6",
+            "on-secondary-fixed-variant": "#6e3900",
+            "on-tertiary-fixed-variant": "#93000b",
+            "surface-container": "#eaedff",
+            "surface-dim": "#d2d9f4",
+            "surface-container-lowest": "#ffffff",
+            "background": "#faf8ff",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-background": "#131b2e",
+            "primary": "#005c55",
+            "tertiary": "#a7000f",
+            "primary-fixed": "#9cf2e8",
+            "on-primary-container": "#a3faef",
+            "on-primary-fixed-variant": "#00504a",
+            "on-tertiary-fixed": "#410002",
+            "on-surface": "#131b2e",
+            "inverse-primary": "#80d5cb",
+            "on-tertiary-container": "#ffe4e1",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#e2e7ff",
+            "inverse-surface": "#283044",
+            "surface-container-highest": "#dae2fd",
+            "surface-tint": "#006a63",
+            "secondary-fixed-dim": "#ffb77d",
+            "on-surface-variant": "#3e4947"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-lg-mobile": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.005em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen pb-24">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 flex justify-between items-center w-full h-16 px-4 bg-surface-container-lowest shadow-sm">
+<div class="flex items-center gap-3">
+<button aria-label="Toko" class="w-10 h-10 rounded-full flex items-center justify-center text-primary hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="storefront">storefront</span>
+</button>
+<span class="text-headline-md font-headline-md font-bold tracking-tight text-on-surface">LokaKasir</span>
+</div>
+<!-- Desktop Navigation Cluster -->
+<nav class="hidden md:flex items-center gap-2">
+<a class="px-4 py-2 rounded-full text-label-md font-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all duration-150" href="#">Beranda</a>
+<a class="px-4 py-2 rounded-full text-label-md font-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all duration-150" href="#">Kasir</a>
+<a class="px-4 py-2 rounded-full text-label-md font-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all duration-150" href="#">Produk</a>
+<a class="px-4 py-2 rounded-full text-label-md font-label-md bg-primary-fixed text-primary font-semibold transition-all duration-150" href="#">Laporan</a>
+</nav>
+<button aria-label="Notifikasi" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-tertiary-container"></span>
+</button>
+</header>
+<!-- Main Content Canvas -->
+<main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+<!-- Page Title & Date Subtitle -->
+<section class="flex items-center justify-between">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Laporan Harian</h1>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5" id="date-subtitle">Kamis, 15 Mei 2025 • Shift Pagi–Malam</p>
+</div>
+<div class="px-3 py-1.5 rounded-full bg-primary-fixed/60 text-primary text-label-sm font-label-sm flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span>Aktif</span>
+</div>
+</section>
+<!-- Segmented Date Tabs -->
+<section aria-label="Filter Periode" class="bg-surface-container-low p-1 rounded-xl grid grid-cols-3 gap-1 border border-outline-variant/40">
+<button class="period-tab h-10 rounded-lg text-label-md font-label-md bg-surface-container-lowest text-primary shadow-sm transition-all duration-150 active:scale-95" data-period="hari-ini" type="button">
+        Hari Ini
+      </button>
+<button class="period-tab h-10 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all duration-150 active:scale-95" data-period="7-hari" type="button">
+        7 Hari
+      </button>
+<button class="period-tab h-10 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all duration-150 active:scale-95" data-period="bulan-ini" type="button">
+        Bulan Ini
+      </button>
+</section>
+<!-- 3 KPI Summary Cards (Bento Grid) -->
+<section aria-label="Ringkasan Penjualan" class="grid grid-cols-2 gap-3">
+<!-- Primary KPI Card: Total Penjualan (Full Width) -->
+<div class="col-span-2 bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 shadow-sm">
+<div class="flex items-center justify-between mb-2">
+<span class="text-label-md font-label-md text-on-surface-variant">Total Penjualan</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm">
+<span class="material-symbols-outlined text-[14px]" data-icon="trending_up">trending_up</span>
+            +12,4%
+          </span>
+</div>
+<p class="text-display-lg-mobile font-display-lg-mobile text-on-surface tabular-nums" id="kpi-sales">Rp 1.850.000</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">Dibandingkan periode sebelumnya</p>
+</div>
+<!-- Secondary KPI Card: Total Transaksi -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-2">
+<span class="text-label-sm font-label-sm text-on-surface-variant">Total Transaksi</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]" data-icon="receipt_long">receipt_long</span>
+</div>
+</div>
+<p class="text-headline-lg font-headline-lg text-on-surface tabular-nums" id="kpi-transactions">42</p>
+<span class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Struk selesai</span>
+</div>
+<!-- Secondary KPI Card: Rata-rata per Pembeli -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-2">
+<span class="text-label-sm font-label-sm text-on-surface-variant">Rata-rata per Pembeli</span>
+<div class="w-8 h-8 rounded-lg bg-secondary-fixed/60 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]" data-icon="payments">payments</span>
+</div>
+</div>
+<p class="text-headline-sm font-headline-sm text-on-surface tabular-nums" id="kpi-average">Rp 44.048</p>
+<span class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Per transaksi</span>
+</div>
+</section>
+<!-- Payment Method Breakdown: Tunai vs QRIS -->
+<section aria-label="Metode Pembayaran" class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 shadow-sm space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Metode Pembayaran</h2>
+<span class="text-label-sm font-label-sm text-on-surface-variant">100% Terverifikasi</span>
+</div>
+<!-- Clean Horizontal Bar Visual -->
+<div class="w-full h-3.5 rounded-full bg-surface-container overflow-hidden flex">
+<div class="h-full bg-primary transition-all duration-300" id="bar-tunai" style="width: 58%;"></div>
+<div class="h-full bg-secondary-container transition-all duration-300" id="bar-qris" style="width: 42%;"></div>
+</div>
+<!-- Legend & Values -->
+<div class="grid grid-cols-2 gap-3 pt-1">
+<div class="p-3 rounded-lg bg-surface-container-low/70 border border-outline-variant/30">
+<div class="flex items-center gap-2 mb-1">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<span class="text-label-md font-label-md text-on-surface">Tunai</span>
+<span class="ml-auto text-label-sm font-label-sm text-primary tabular-nums" id="pct-tunai">58%</span>
+</div>
+<p class="text-label-lg font-label-lg text-on-surface tabular-nums" id="val-tunai">Rp 1.073.000</p>
+</div>
+<div class="p-3 rounded-lg bg-surface-container-low/70 border border-outline-variant/30">
+<div class="flex items-center gap-2 mb-1">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary-container"></span>
+<span class="text-label-md font-label-md text-on-surface">QRIS</span>
+<span class="ml-auto text-label-sm font-label-sm text-secondary tabular-nums" id="pct-qris">42%</span>
+</div>
+<p class="text-label-lg font-label-lg text-on-surface tabular-nums" id="val-qris">Rp 777.000</p>
+</div>
+</div>
+</section>
+<!-- Top-3 Best-Selling Menu Cards -->
+<section aria-label="Menu Terlaris" class="space-y-3">
+<div class="flex items-center justify-between">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Menu Terlaris</h2>
+<span class="text-label-sm font-label-sm text-primary">Top 3</span>
+</div>
+<div class="space-y-2.5">
+<!-- Rank 1 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 border border-outline-variant/50 shadow-sm flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed text-primary font-bold text-label-lg font-label-lg flex items-center justify-center shrink-0">
+            #1
+          </div>
+<div class="min-w-0 flex-1">
+<h3 class="text-label-lg font-label-lg text-on-surface truncate">Es Kopi Susu Gula Aren</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant">18 terjual • Minuman</p>
+</div>
+<div class="text-right shrink-0">
+<p class="text-label-md font-label-md text-on-surface tabular-nums">Rp 324.000</p>
+<span class="text-label-sm font-label-sm text-primary">Terlaris</span>
+</div>
+</div>
+<!-- Rank 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 border border-outline-variant/50 shadow-sm flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface font-bold text-label-lg font-label-lg flex items-center justify-center shrink-0">
+            #2
+          </div>
+<div class="min-w-0 flex-1">
+<h3 class="text-label-lg font-label-lg text-on-surface truncate">Nasi Goreng Spesial</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant">14 terjual • Makanan</p>
+</div>
+<div class="text-right shrink-0">
+<p class="text-label-md font-label-md text-on-surface tabular-nums">Rp 350.000</p>
+<span class="text-body-sm font-body-sm text-on-surface-variant">18,9% omzet</span>
+</div>
+</div>
+<!-- Rank 3 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 border border-outline-variant/50 shadow-sm flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface font-bold text-label-lg font-label-lg flex items-center justify-center shrink-0">
+            #3
+          </div>
+<div class="min-w-0 flex-1">
+<h3 class="text-label-lg font-label-lg text-on-surface truncate">Pisang Bakar Keju</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant">11 terjual • Camilan</p>
+</div>
+<div class="text-right shrink-0">
+<p class="text-label-md font-label-md text-on-surface tabular-nums">Rp 165.000</p>
+<span class="text-body-sm font-body-sm text-on-surface-variant">8,9% omzet</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Bottom Action Buttons -->
+<section aria-label="Aksi Ekspor" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 pb-4">
+<button class="h-12 min-h-[48px] px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-lg font-label-lg flex items-center justify-center gap-2 hover:bg-surface-container active:scale-95 transition-all duration-150" onclick="showToast('Rekap PDF berhasil diunduh')" type="button">
+<span class="material-symbols-outlined text-[20px] text-primary" data-icon="picture_as_pdf">picture_as_pdf</span>
+<span>Unduh Rekap PDF</span>
+</button>
+<button class="h-12 min-h-[48px] px-4 rounded-xl bg-primary-container text-on-primary text-label-lg font-label-lg flex items-center justify-center gap-2 shadow-sm hover:bg-primary active:scale-95 transition-all duration-150" onclick="showToast('Membuka WhatsApp untuk berbagi laporan...')" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="share">share</span>
+<span>Bagikan ke WhatsApp</span>
+</button>
+</section>
+</main>
+<!-- Toast Notification -->
+<div class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-inverse-surface text-inverse-on-surface text-label-md font-label-md shadow-md opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap" id="toast">
+</div>
+<!-- Persistent 4-Tab BottomNavBar (Mobile Only) -->
+<nav aria-label="Navigasi Utama" class="md:hidden fixed bottom-0 left-0 w-full h-16 z-50 flex justify-around items-center px-2 bg-surface-container-lowest shadow-[0_-4px_12px_rgba(15,23,42,0.04)]">
+<!-- Beranda -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="home">home</span>
+<span class="text-label-sm font-label-sm mt-0.5">Beranda</span>
+</a>
+<!-- Kasir -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="point_of_sale">point_of_sale</span>
+<span class="text-label-sm font-label-sm mt-0.5">Kasir</span>
+</a>
+<!-- Produk -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="inventory_2">inventory_2</span>
+<span class="text-label-sm font-label-sm mt-0.5">Produk</span>
+</a>
+<!-- Laporan (Active) -->
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-fixed text-primary rounded-full px-4 py-1 active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="bar_chart" data-weight="fill" style="font-variation-settings: 'FILL' 1;">bar_chart</span>
+<span class="text-label-sm font-label-sm mt-0.5">Laporan</span>
+</a>
+</nav>
+<script>
+    const periodData = {
+      'hari-ini': {
+        subtitle: 'Kamis, 15 Mei 2025 • Shift Pagi–Malam',
+        sales: 'Rp 1.850.000',
+        transactions: '42',
+        average: 'Rp 44.048',
+        tunaiPct: '58%',
+        tunaiVal: 'Rp 1.073.000',
+        qrisPct: '42%',
+        qrisVal: 'Rp 777.000'
+      },
+      '7-hari': {
+        subtitle: '9 Mei – 15 Mei 2025 • Rekap Mingguan',
+        sales: 'Rp 12.460.000',
+        transactions: '284',
+        average: 'Rp 43.873',
+        tunaiPct: '52%',
+        tunaiVal: 'Rp 6.479.200',
+        qrisPct: '48%',
+        qrisVal: 'Rp 5.980.800'
+      },
+      'bulan-ini': {
+        subtitle: 'Mei 2025 • Rekap Bulanan',
+        sales: 'Rp 28.940.000',
+        transactions: '645',
+        average: 'Rp 44.868',
+        tunaiPct: '49%',
+        tunaiVal: 'Rp 14.180.600',
+        qrisPct: '51%',
+        qrisVal: 'Rp 14.759.400'
+      }
+    };
+
+    const tabs = document.querySelectorAll('.period-tab');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => {
+          t.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+          t.classList.add('text-on-surface-variant');
+        });
+        tab.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+        tab.classList.remove('text-on-surface-variant');
+
+        const data = periodData[tab.dataset.period];
+        document.getElementById('date-subtitle').textContent = data.subtitle;
+        document.getElementById('kpi-sales').textContent = data.sales;
+        document.getElementById('kpi-transactions').textContent = data.transactions;
+        document.getElementById('kpi-average').textContent = data.average;
+        document.getElementById('bar-tunai').style.width = data.tunaiPct;
+        document.getElementById('bar-qris').style.width = data.qrisPct;
+        document.getElementById('pct-tunai').textContent = data.tunaiPct;
+        document.getElementById('val-tunai').textContent = data.tunaiVal;
+        document.getElementById('pct-qris').textContent = data.qrisPct;
+        document.getElementById('val-qris').textContent = data.qrisVal;
+      });
+    });
+
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+  </script>
+</body></html>

@@ -1,0 +1,44 @@
+Build this multi-screen app with the following navigation flow.
+
+## Prototype Navigation Spec
+
+### Screens
+1. Screen 1 — Login PIN Toko — Initial Screen
+2. Screen 2 — Beranda (Dashboard)
+3. Screen 3 — Kasir Cepat (POS)
+4. Screen 4 — Pembayaran & Struk Sukses
+5. Screen 5 — Produk & Stok
+6. Modal — + Produk Baru & Toast Struk
+7. Screen 6 — Laporan Harian
+
+### Navigation Flow
+- Screen 2 — Beranda (Dashboard):
+  - Element (xpath: `//a[@href='#cek-stok']`) → Screen 5 — Produk & Stok (push transition)
+  - Element (xpath: `//button[.//div[contains(text(), 'Buka Kasir')]]`) → Screen 3 — Kasir Cepat (POS) (push transition)
+  - Element (xpath: `//nav//a[@href='#kasir']`) → Screen 3 — Kasir Cepat (POS) (none transition)
+  - Element (xpath: `//nav//a[@href='#produk']`) → Screen 5 — Produk & Stok (none transition)
+  - Element (xpath: `//nav//a[@href='#laporan']`) → Screen 6 — Laporan Harian (none transition)
+- Screen 3 — Kasir Cepat (POS):
+  - Element (xpath: `//button[@id='btn-checkout']`) → Screen 4 — Pembayaran & Struk Sukses (push transition)
+  - Element (xpath: `//nav//a[.//span[text()='Beranda']]`) → Screen 2 — Beranda (Dashboard) (none transition)
+  - Element (xpath: `//nav//a[.//span[text()='Produk']]`) → Screen 5 — Produk & Stok (none transition)
+  - Element (xpath: `//nav//a[.//span[text()='Laporan']]`) → Screen 6 — Laporan Harian (none transition)
+- Screen 6 — Laporan Harian:
+  - Element (xpath: `//nav[@aria-label='Navigasi Utama']//a[.//span[text()='Beranda']]`) → Screen 2 — Beranda (Dashboard) (none transition)
+  - Element (xpath: `//nav[@aria-label='Navigasi Utama']//a[.//span[text()='Kasir']]`) → Screen 3 — Kasir Cepat (POS) (none transition)
+  - Element (xpath: `//nav[@aria-label='Navigasi Utama']//a[.//span[text()='Produk']]`) → Screen 5 — Produk & Stok (none transition)
+- Screen 5 — Produk & Stok:
+  - Element (xpath: `//button[@id='btn-add-product']`) → Modal — + Produk Baru & Toast Struk (slide_up transition)
+  - Element (xpath: `//nav//a[.//span[text()='Beranda']]`) → Screen 2 — Beranda (Dashboard) (none transition)
+  - Element (xpath: `//nav//a[.//span[text()='Kasir']]`) → Screen 3 — Kasir Cepat (POS) (none transition)
+  - Element (xpath: `//nav//a[.//span[text()='Laporan']]`) → Screen 6 — Laporan Harian (none transition)
+- Screen 1 — Login PIN Toko:
+  - Element (xpath: `//button[@id='login-btn']`) → Screen 2 — Beranda (Dashboard) (push transition)
+- Modal — + Produk Baru & Toast Struk:
+  - Element (xpath: `//button[@aria-label='Tutup']`) → Screen 5 — Produk & Stok (push_back transition)
+  - Element (xpath: `//button[@type='submit']`) → Screen 5 — Produk & Stok (push_back transition)
+- Screen 4 — Pembayaran & Struk Sukses:
+  - Element (xpath: `//header//button[contains(., 'Ubah Pesanan')]`) → Screen 3 — Kasir Cepat (POS) (push_back transition)
+  - Element (xpath: `//div[@id='success-modal']//button[contains(text(), 'Transaksi Baru')]`) → Screen 3 — Kasir Cepat (POS) (push_back transition)
+
+Make sure the screen are connected as defined in the navigation flow.

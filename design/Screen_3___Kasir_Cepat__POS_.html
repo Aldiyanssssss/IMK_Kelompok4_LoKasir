@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>LokaKasir — Kasir Cepat</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#663500",
+            "surface-variant": "#dae2fd",
+            "secondary-container": "#fe932c",
+            "secondary": "#904d00",
+            "outline-variant": "#bdc9c6",
+            "primary-container": "#0f766e",
+            "error": "#ba1a1a",
+            "surface-bright": "#faf8ff",
+            "tertiary-container": "#cf1b1e",
+            "tertiary-fixed-dim": "#ffb4ab",
+            "on-secondary": "#ffffff",
+            "secondary-fixed": "#ffdcc3",
+            "inverse-on-surface": "#eef0ff",
+            "surface": "#faf8ff",
+            "primary-fixed-dim": "#80d5cb",
+            "on-primary-fixed": "#00201d",
+            "on-primary": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "outline": "#6e7977",
+            "on-secondary-fixed": "#2f1500",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#ffdad6",
+            "on-secondary-fixed-variant": "#6e3900",
+            "on-tertiary-fixed-variant": "#93000b",
+            "surface-container": "#eaedff",
+            "surface-dim": "#d2d9f4",
+            "surface-container-lowest": "#ffffff",
+            "background": "#faf8ff",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-background": "#131b2e",
+            "primary": "#005c55",
+            "tertiary": "#a7000f",
+            "primary-fixed": "#9cf2e8",
+            "on-primary-container": "#a3faef",
+            "on-primary-fixed-variant": "#00504a",
+            "on-tertiary-fixed": "#410002",
+            "on-surface": "#131b2e",
+            "inverse-primary": "#80d5cb",
+            "on-tertiary-container": "#ffe4e1",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#e2e7ff",
+            "inverse-surface": "#283044",
+            "surface-container-highest": "#dae2fd",
+            "surface-tint": "#006a63",
+            "secondary-fixed-dim": "#ffb77d",
+            "on-surface-variant": "#3e4947"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-lg-mobile": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.005em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col pb-36">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 flex justify-between items-center w-full h-16 px-4 bg-surface-container-lowest shadow-sm">
+<div class="flex items-center gap-3">
+<button aria-label="Toko" class="w-10 h-10 rounded-full flex items-center justify-center bg-primary-fixed/50 text-primary active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="storefront">storefront</span>
+</button>
+<span class="font-headline-md text-headline-md font-extrabold tracking-tight text-on-surface">LokaKasir</span>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Notifikasi" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-tertiary-container"></span>
+</button>
+</div>
+</header>
+<!-- Sticky Search & Category Chips -->
+<div class="sticky top-16 z-30 bg-surface/95 backdrop-blur-sm px-4 pt-3 pb-2 space-y-3">
+<!-- Search Bar -->
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3.5 text-on-surface-variant pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-12 pl-11 pr-12 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-all" id="search-input" placeholder="Cari menu..." type="search"/>
+<button aria-label="Scan Barcode" class="absolute right-2 w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="qr_code_scanner">qr_code_scanner</span>
+</button>
+</div>
+<!-- Horizontal Category Chips -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="category-chips">
+<button class="category-chip shrink-0 h-9 px-4 rounded-full bg-primary-fixed text-primary font-label-md text-label-md border border-primary-fixed-dim active:scale-95 transition-all" data-category="Semua" type="button">
+        Semua
+      </button>
+<button class="category-chip shrink-0 h-9 px-4 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md border border-outline-variant hover:bg-surface-container active:scale-95 transition-all" data-category="Makanan" type="button">
+        Makanan
+      </button>
+<button class="category-chip shrink-0 h-9 px-4 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md border border-outline-variant hover:bg-surface-container active:scale-95 transition-all" data-category="Minuman" type="button">
+        Minuman
+      </button>
+<button class="category-chip shrink-0 h-9 px-4 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md border border-outline-variant hover:bg-surface-container active:scale-95 transition-all" data-category="Paket" type="button">
+        Paket
+      </button>
+</div>
+</div>
+<!-- Main Content: 2-Column Product Grid -->
+<main class="flex-1 px-4 pt-2">
+<div class="grid grid-cols-2 gap-3" id="product-grid">
+<!-- Card 1: Ayam Geprek -->
+<article class="product-card bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-2.5 flex flex-col justify-between shadow-sm" data-category="Makanan" data-name="Ayam Geprek" data-price="18000">
+<div>
+<div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container mb-2.5">
+<img class="w-full h-full object-cover" data-alt="Appetizing close-up food photography of Indonesian Ayam Geprek, crispy golden fried chicken smashed with vibrant red chili sambal bawang on a clean white ceramic plate, garnished with fresh cucumber slices and basil leaves. Bright natural daylight, crisp modern minimalist cafe aesthetic, clean soft slate background, high-readability commercial menu style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBUhaKLVjYBuxRQvCv4-v6cYcAcs_NMDvtErAia19NdNjQQGSa9NnZoVxWs83AnD-6G2a2-7lDCI7zKwyiOvvCvi-dPD8oXn6FT2Up2knatK2EkaZGeNJZtBoUt6ONVfPWfRmdyY8d83k7akMHqdY6ZBPgd6M8o2HmgoND1nNq9EpB6JbWbDq-96bVdFKhXHLnJsNBkh49zwYQRKOxmZS91tSXSW9Jbh-xzN-l-XNo"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+              Stok: 12
+            </span>
+</div>
+<h2 class="font-label-lg text-label-lg text-on-surface line-clamp-1">Ayam Geprek</h2>
+<p class="font-headline-sm text-headline-sm text-primary tabular-nums mt-0.5">Rp 18.000</p>
+</div>
+<div class="mt-3 flex items-center justify-between bg-surface-container-low rounded-lg p-1">
+<button aria-label="Kurangi Ayam Geprek" class="btn-minus w-9 h-9 rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="qty-value font-label-lg text-label-lg text-on-surface tabular-nums px-2">1</span>
+<button aria-label="Tambah Ayam Geprek" class="btn-plus w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</article>
+<!-- Card 2: Nasi Goreng -->
+<article class="product-card bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-2.5 flex flex-col justify-between shadow-sm" data-category="Makanan" data-name="Nasi Goreng" data-price="15000">
+<div>
+<div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container mb-2.5">
+<img class="w-full h-full object-cover" data-alt="Appetizing overhead food photography of Indonesian Nasi Goreng Spesial, fragrant caramelized fried rice topped with a sunny-side-up fried egg, crispy prawn crackers, sliced tomatoes, and cucumber on a modern white plate. Bright, clean daylight, minimalist Indonesian warung aesthetic, crisp commercial menu photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZL-x-ko7c1hU97zU3cYFYCffFI6kU39ctprRwbAO56Cf3ju1glRPeHJU6W4lpbXR5yiOhMlaOMmlnZc2sIAuQ7VOtkzvXFEgfjyw8Dug7ux5wKjrEwvn1f6IL15UAlPU7KoGaB8Eb5vQVxo8tfAtmJS0NBlq7HZAi4WoYm_mahkO4O9qiuUPO7llVSbCuKpk0Lv2OIi0QMCIID9_7_QHdxKPMXvre56OVJ6CyFp8"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+              Stok: 18
+            </span>
+</div>
+<h2 class="font-label-lg text-label-lg text-on-surface line-clamp-1">Nasi Goreng</h2>
+<p class="font-headline-sm text-headline-sm text-primary tabular-nums mt-0.5">Rp 15.000</p>
+</div>
+<div class="mt-3 flex items-center justify-between bg-surface-container-low rounded-lg p-1">
+<button aria-label="Kurangi Nasi Goreng" class="btn-minus w-9 h-9 rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="qty-value font-label-lg text-label-lg text-on-surface tabular-nums px-2">1</span>
+<button aria-label="Tambah Nasi Goreng" class="btn-plus w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</article>
+<!-- Card 3: Es Teh Manis -->
+<article class="product-card bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-2.5 flex flex-col justify-between shadow-sm" data-category="Minuman" data-name="Es Teh Manis" data-price="5000">
+<div>
+<div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container mb-2.5">
+<img class="w-full h-full object-cover" data-alt="Refreshing commercial beverage photography of Indonesian Es Teh Manis in a clear tall glass filled with crystal-clear ice cubes, rich amber-brown brewed tea with condensation droplets on the glass, set against a bright, clean light-mode background with soft natural daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvjqUCVCASB4YIRkfEVJqrBL7onZ74DZIXA5ltWrI6zBGLvMykeJmDzcASMSzRhhWjOszAb-PwKl-mMF3rzMT5cUq7b4wyXc9piogPUnQnXQWSelinDQEZrDkil9UpiMcnrthLfdld0RBuvp-M75t6IdJlSjzPwBIWKUYBKBeEJniTzNjCPZwCMzJyd5wZ72J-s7Y2JAdDYuhPscJr3JS4x3BOUKKr8T9EGk5w7dA"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+              Stok: 34
+            </span>
+</div>
+<h2 class="font-label-lg text-label-lg text-on-surface line-clamp-1">Es Teh Manis</h2>
+<p class="font-headline-sm text-headline-sm text-primary tabular-nums mt-0.5">Rp 5.000</p>
+</div>
+<div class="mt-3 flex items-center justify-between bg-surface-container-low rounded-lg p-1">
+<button aria-label="Kurangi Es Teh Manis" class="btn-minus w-9 h-9 rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="qty-value font-label-lg text-label-lg text-on-surface tabular-nums px-2">0</span>
+<button aria-label="Tambah Es Teh Manis" class="btn-plus w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</article>
+<!-- Card 4: Bakso Kuah -->
+<article class="product-card bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-2.5 flex flex-col justify-between shadow-sm" data-category="Makanan" data-name="Bakso Kuah" data-price="15000">
+<div>
+<div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container mb-2.5">
+<img class="w-full h-full object-cover" data-alt="Appetizing food photography of Indonesian Bakso Kuah, steaming bowl of savory beef broth with tender meatballs, yellow egg noodles, fresh green bok choy, fried shallots, and sliced scallions in a clean white ceramic bowl. Bright natural lighting, modern minimalist menu aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXuVG2p_TZbYA6Q60x9YREaUTclvnNAByJ-9dNNNeqsqXvSkc73PZsaIoEh7GCFnOEBsb8CuQunPA-J_4GrXtkNgTEIa9YDs7g6eKhTKcdSO1lDKnRx-is5h5d7pGNvPhDmfeHLarXfugwHZI_FjWNy6bN6_u4am44Xkndc4ZsITf14_U-x7cb2Aiyhf0w04qH2dJ6K09xbDfjDxSUm2oVZT9U5IhNTLjRcC30gUI"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+              Stok: 9
+            </span>
+</div>
+<h2 class="font-label-lg text-label-lg text-on-surface line-clamp-1">Bakso Kuah</h2>
+<p class="font-headline-sm text-headline-sm text-primary tabular-nums mt-0.5">Rp 15.000</p>
+</div>
+<div class="mt-3 flex items-center justify-between bg-surface-container-low rounded-lg p-1">
+<button aria-label="Kurangi Bakso Kuah" class="btn-minus w-9 h-9 rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="qty-value font-label-lg text-label-lg text-on-surface tabular-nums px-2">1</span>
+<button aria-label="Tambah Bakso Kuah" class="btn-plus w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</article>
+<!-- Card 5: Paket Hemat Geprek -->
+<article class="product-card bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-2.5 flex flex-col justify-between shadow-sm" data-category="Paket" data-name="Paket Hemat Geprek" data-price="21000">
+<div>
+<div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container mb-2.5">
+<img class="w-full h-full object-cover" data-alt="Clean commercial food photography of an Indonesian meal combo featuring crispy Ayam Geprek with steamed white rice and a tall glass of iced sweet tea on a bright minimalist tabletop. High-key natural lighting, crisp appetizing presentation, modern casual dining aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCXz7iBeca1ZviTEGHHXuTcGxdj3I1mra8HsqUPrB4HrO7nQ8L7EE3nKCx8wecgcyg_L6HJR7iTs6Hcy30REcCeAE9IFoL-JaT443UfHypV9tM4y5rTAowq5aUXlcvrDUhWsuvT2jbsHwO4WL_IGlSvTS4q9wZE5-5e14F-kfFViGVud2n5Bhhl7DaJT9d25z9_Kc3yBwTFLdZ9Y12EyE4-vMlx3Eczmo9ex9SyCf8"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+              Stok: 15
+            </span>
+</div>
+<h2 class="font-label-lg text-label-lg text-on-surface line-clamp-1">Paket Hemat Geprek</h2>
+<p class="font-headline-sm text-headline-sm text-primary tabular-nums mt-0.5">Rp 21.000</p>
+</div>
+<div class="mt-3 flex items-center justify-between bg-surface-container-low rounded-lg p-1">
+<button aria-label="Kurangi Paket Hemat Geprek" class="btn-minus w-9 h-9 rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="qty-value font-label-lg text-label-lg text-on-surface tabular-nums px-2">0</span>
+<button aria-label="Tambah Paket Hemat Geprek" class="btn-plus w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</article>
+<!-- Card 6: Es Jeruk Segar -->
+<article class="product-card bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-2.5 flex flex-col justify-between shadow-sm" data-category="Minuman" data-name="Es Jeruk Segar" data-price="7000">
+<div>
+<div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container mb-2.5">
+<img class="w-full h-full object-cover" data-alt="Refreshing commercial beverage photography of Indonesian Es Jeruk Segar, freshly squeezed vibrant orange juice over crystal ice cubes in a clear glass with a fresh citrus slice on the rim. Bright clean light-mode background, crisp natural sunlight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAaWY9IGozBgcVFWzFrNIloyIVOPEvLAhsadFdjtnvqsPR_wuafbJOUoQKxqWeRAzArFb1H9rC8qUlRgGgpV4QooBHEm1gxrgNAovRYeIXWq2VhFXzcPDpQU2aMB5csNVkKzqUw84UkcIkTfDVc7TcZBqR9MN237jxd6HE_myGUdZws1DvTmoOPBXYQskV3CXaH58cWO4g7dcgA_LBjd0EDJV0I0TALjmihf6s0iVo"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+              Stok: 22
+            </span>
+</div>
+<h2 class="font-label-lg text-label-lg text-on-surface line-clamp-1">Es Jeruk Segar</h2>
+<p class="font-headline-sm text-headline-sm text-primary tabular-nums mt-0.5">Rp 7.000</p>
+</div>
+<div class="mt-3 flex items-center justify-between bg-surface-container-low rounded-lg p-1">
+<button aria-label="Kurangi Es Jeruk Segar" class="btn-minus w-9 h-9 rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="qty-value font-label-lg text-label-lg text-on-surface tabular-nums px-2">0</span>
+<button aria-label="Tambah Es Jeruk Segar" class="btn-plus w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</article>
+</div>
+</main>
+<!-- Sticky Bottom Checkout Bar (Above BottomNavBar) -->
+<div class="fixed bottom-16 left-0 w-full z-40 px-4 py-2.5 bg-surface-container-lowest shadow-[0_-4px_12px_rgba(15,23,42,0.06)] flex items-center justify-between gap-3" id="checkout-bar">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Ringkasan Pesanan</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums" id="cart-summary">3 Item • Rp 48.000</span>
+</div>
+<button class="h-12 px-5 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all" id="btn-checkout" type="button">
+<span>Lanjut Bayar →</span>
+</button>
+</div>
+<!-- Persistent 4-Tab BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full h-16 z-50 flex justify-around items-center px-2 bg-surface-container-lowest shadow-sm">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="home">home</span>
+<span class="font-label-sm text-label-sm mt-0.5">Beranda</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-fixed text-primary rounded-full px-4 py-1 active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="point_of_sale" data-weight="fill" style="font-variation-settings: 'FILL' 1;">point_of_sale</span>
+<span class="font-label-sm text-label-sm mt-0.5">Kasir</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="inventory_2">inventory_2</span>
+<span class="font-label-sm text-label-sm mt-0.5">Produk</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="bar_chart">bar_chart</span>
+<span class="font-label-sm text-label-sm mt-0.5">Laporan</span>
+</a>
+</nav>
+<script>
+    (function () {
+      const cards = document.querySelectorAll('.product-card');
+      const cartSummary = document.getElementById('cart-summary');
+      const searchInput = document.getElementById('search-input');
+      const categoryChips = document.querySelectorAll('.category-chip');
+      let activeCategory = 'Semua';
+
+      function formatRupiah(num) {
+        return 'Rp ' + num.toLocaleString('id-ID');
+      }
+
+      function updateCart() {
+        let totalItems = 0;
+        let totalPrice = 0;
+        cards.forEach(card => {
+          const qty = parseInt(card.querySelector('.qty-value').textContent, 10) || 0;
+          const price = parseInt(card.dataset.price, 10) || 0;
+          totalItems += qty;
+          totalPrice += qty * price;
+        });
+        cartSummary.textContent = `${totalItems} Item • ${formatRupiah(totalPrice)}`;
+      }
+
+      function filterProducts() {
+        const query = searchInput.value.trim().toLowerCase();
+        cards.forEach(card => {
+          const name = card.dataset.name.toLowerCase();
+          const category = card.dataset.category;
+          const matchesCategory = activeCategory === 'Semua' || category === activeCategory;
+          const matchesSearch = name.includes(query);
+          card.style.display = (matchesCategory && matchesSearch) ? 'flex' : 'none';
+        });
+      }
+
+      cards.forEach(card => {
+        const btnMinus = card.querySelector('.btn-minus');
+        const btnPlus = card.querySelector('.btn-plus');
+        const qtyEl = card.querySelector('.qty-value');
+
+        btnMinus.addEventListener('click', () => {
+          let qty = parseInt(qtyEl.textContent, 10) || 0;
+          if (qty > 0) {
+            qtyEl.textContent = qty - 1;
+            updateCart();
+          }
+        });
+
+        btnPlus.addEventListener('click', () => {
+          let qty = parseInt(qtyEl.textContent, 10) || 0;
+          qtyEl.textContent = qty + 1;
+          updateCart();
+        });
+      });
+
+      categoryChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          activeCategory = chip.dataset.category;
+          categoryChips.forEach(c => {
+            c.classList.remove('bg-primary-fixed', 'text-primary', 'border-primary-fixed-dim');
+            c.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+          });
+          chip.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+          chip.classList.add('bg-primary-fixed', 'text-primary', 'border-primary-fixed-dim');
+          filterProducts();
+        });
+      });
+
+      searchInput.addEventListener('input', filterProducts);
+    })();
+  </script>
+</body></html>

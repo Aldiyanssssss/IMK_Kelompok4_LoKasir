@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>LokaKasir - Produk &amp; Stok</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#663500",
+            "surface-variant": "#dae2fd",
+            "secondary-container": "#fe932c",
+            "secondary": "#904d00",
+            "outline-variant": "#bdc9c6",
+            "primary-container": "#0f766e",
+            "error": "#ba1a1a",
+            "surface-bright": "#faf8ff",
+            "tertiary-container": "#cf1b1e",
+            "tertiary-fixed-dim": "#ffb4ab",
+            "on-secondary": "#ffffff",
+            "secondary-fixed": "#ffdcc3",
+            "inverse-on-surface": "#eef0ff",
+            "surface": "#faf8ff",
+            "primary-fixed-dim": "#80d5cb",
+            "on-primary-fixed": "#00201d",
+            "on-primary": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "outline": "#6e7977",
+            "on-secondary-fixed": "#2f1500",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#ffdad6",
+            "on-secondary-fixed-variant": "#6e3900",
+            "on-tertiary-fixed-variant": "#93000b",
+            "surface-container": "#eaedff",
+            "surface-dim": "#d2d9f4",
+            "surface-container-lowest": "#ffffff",
+            "background": "#faf8ff",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-background": "#131b2e",
+            "primary": "#005c55",
+            "tertiary": "#a7000f",
+            "primary-fixed": "#9cf2e8",
+            "on-primary-container": "#a3faef",
+            "on-primary-fixed-variant": "#00504a",
+            "on-tertiary-fixed": "#410002",
+            "on-surface": "#131b2e",
+            "inverse-primary": "#80d5cb",
+            "on-tertiary-container": "#ffe4e1",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#e2e7ff",
+            "inverse-surface": "#283044",
+            "surface-container-highest": "#dae2fd",
+            "surface-tint": "#006a63",
+            "secondary-fixed-dim": "#ffb77d",
+            "on-surface-variant": "#3e4947"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-lg-mobile": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.005em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen pb-24">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 flex justify-between items-center w-full h-16 px-4 bg-surface-container-lowest shadow-sm">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" data-icon="storefront">storefront</span>
+</div>
+<span class="text-headline-md font-headline-md font-bold tracking-tight text-on-surface">LokaKasir</span>
+</div>
+<button aria-label="Notifikasi" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-tertiary-container"></span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="max-w-md mx-auto px-margin pt-space-md space-y-space-md">
+<!-- Page Header: Produk & Stok + CTA -->
+<section class="flex items-center justify-between gap-3">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Produk &amp; Stok</h1>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Kelola menu warung &amp; ketersediaan stok</p>
+</div>
+<button class="min-h-[48px] px-4 rounded-xl bg-primary-container text-on-primary flex items-center gap-1.5 text-label-md font-label-md shadow-sm hover:bg-primary active:scale-95 transition-all duration-150 shrink-0" id="btn-add-product" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="add">add</span>
+<span>+ Produk Baru</span>
+</button>
+</section>
+<!-- Search Bar -->
+<section>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3.5 text-on-surface-variant pointer-events-none" data-icon="search">search</span>
+<input class="w-full min-h-[48px] pl-11 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-all" id="search-input" placeholder="Cari nama produk atau kategori..." type="search"/>
+</div>
+</section>
+<!-- Filter Tabs -->
+<section aria-label="Filter status stok" class="flex items-center gap-2 overflow-x-auto pb-1" role="tablist">
+<button class="filter-tab min-h-[40px] px-4 rounded-full bg-primary-fixed text-primary text-label-md font-label-md flex items-center gap-1.5 shrink-0 active:scale-95 transition-all duration-150" data-filter="semua" type="button">
+<span>Semua</span>
+<span class="px-1.5 py-0.5 rounded-full bg-surface-container-lowest text-primary text-label-sm font-label-sm tabular-nums" id="count-semua">6</span>
+</button>
+<button class="filter-tab min-h-[40px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md flex items-center gap-1.5 shrink-0 hover:bg-surface-container active:scale-95 transition-all duration-150" data-filter="menipis" type="button">
+<span>Menipis</span>
+<span class="px-1.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant text-label-sm font-label-sm tabular-nums" id="count-menipis">2</span>
+</button>
+<button class="filter-tab min-h-[40px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md flex items-center gap-1.5 shrink-0 hover:bg-surface-container active:scale-95 transition-all duration-150" data-filter="habis" type="button">
+<span>Habis</span>
+<span class="px-1.5 py-0.5 rounded-full bg-error-container text-on-error-container text-label-sm font-label-sm tabular-nums" id="count-habis">1</span>
+</button>
+</section>
+<!-- Product List -->
+<section aria-live="polite" class="space-y-3" id="product-list">
+<!-- Product 1: Tersedia -->
+<article class="product-card bg-surface-container-lowest border border-outline-variant rounded-xl p-space-md shadow-sm transition-all" data-available="true" data-name="nasi goreng spesial" data-stock="18">
+<div class="flex items-start gap-3">
+<img alt="Nasi Goreng Spesial" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="Appetizing Indonesian Nasi Goreng Spesial served on a clean white ceramic plate with a sunny-side-up fried egg, crispy prawn crackers, and fresh cucumber slices. Shot from a 45-degree angle in bright, natural morning light on a crisp white minimalist tabletop, evoking a fresh, trustworthy modern cafe aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuADaHRY0bCYKNQWX6DQAmuj3Q3mRqdRTAM_073QPmy2S7FLh69Wzsb-2k_Ag6lqVEbXLliBONvEaW4JmFQTGFAf3FlcYv6t6woquK-2ORrR7kbltFwix1RftVTJHDCDu9tG2yHhV5BWUCr_6sKMwDh5i-gYqOOb7CWZRCwFOFWyVUr-6WUgtpKr4WnqG1Cl5KwnszN8CyMwUh_8-EoIfRPuw2PC1gT1PxPDedU7RMU"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="text-label-lg font-label-lg text-on-surface truncate">Nasi Goreng Spesial</h2>
+<span class="status-badge px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm shrink-0">Tersedia</span>
+</div>
+<p class="text-headline-sm font-headline-sm text-primary tabular-nums mt-0.5">Rp 25.000</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-outline-variant">
+<!-- Stock Stepper -->
+<div class="flex items-center gap-2">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Stok:</span>
+<div class="flex items-center bg-surface-container-low rounded-lg border border-outline-variant">
+<button aria-label="Kurangi stok" class="btn-dec w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-l-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="stock-val w-9 text-center text-label-md font-label-md text-on-surface tabular-nums">18</span>
+<button aria-label="Tambah stok" class="btn-inc w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-r-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</div>
+<!-- Availability Toggle -->
+<label class="flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
+<span class="toggle-label text-label-md font-label-md text-primary">Tersedia</span>
+<input checked="" class="sr-only toggle-input" type="checkbox"/>
+<div class="toggle-track w-11 h-6 rounded-full bg-primary-container relative transition-colors duration-200">
+<div class="toggle-thumb w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm absolute top-0.5 left-0.5 translate-x-5 transition-transform duration-200"></div>
+</div>
+</label>
+</div>
+</article>
+<!-- Product 2: Menipis -->
+<article class="product-card bg-surface-container-lowest border border-outline-variant rounded-xl p-space-md shadow-sm transition-all" data-available="true" data-name="ayam geprek sambal matah" data-stock="4">
+<div class="flex items-start gap-3">
+<img alt="Ayam Geprek Sambal Matah" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="Crispy Indonesian Ayam Geprek topped with fresh vibrant Balinese Sambal Matah shallots and chili, served with warm steamed white rice on a clean white plate. Bright, high-key studio lighting on a soft slate-white surface, clean minimalist food photography for a modern point-of-sale app." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAiZHn5DOU3-Ix4zNvDu2VDHAWFBWMUSlJCJXJa4ffy0v_luA2tg58lE9bWnUFCz84f_YwpzLVoENrD6SyYZmLVWyTv_NgTTzuxgmEt6vfSS4FKOZaBAQJk61Yl7ota0YojoRPXLPbZDHfGcjsRo0gOsi238nbNnyXvxVFE2PYIS2ZVY0ScknrAdCbhuX6x3M_pEmzdfD9lw4tYLY8oLxBc8RvOZPHxO3ZwZvhNZPQ"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="text-label-lg font-label-lg text-on-surface truncate">Ayam Geprek Sambal Matah</h2>
+<span class="status-badge px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant text-label-sm font-label-sm shrink-0">Menipis</span>
+</div>
+<p class="text-headline-sm font-headline-sm text-primary tabular-nums mt-0.5">Rp 22.000</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Stok:</span>
+<div class="flex items-center bg-surface-container-low rounded-lg border border-outline-variant">
+<button aria-label="Kurangi stok" class="btn-dec w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-l-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="stock-val w-9 text-center text-label-md font-label-md text-secondary tabular-nums">4</span>
+<button aria-label="Tambah stok" class="btn-inc w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-r-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</div>
+<label class="flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
+<span class="toggle-label text-label-md font-label-md text-primary">Tersedia</span>
+<input checked="" class="sr-only toggle-input" type="checkbox"/>
+<div class="toggle-track w-11 h-6 rounded-full bg-primary-container relative transition-colors duration-200">
+<div class="toggle-thumb w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm absolute top-0.5 left-0.5 translate-x-5 transition-transform duration-200"></div>
+</div>
+</label>
+</div>
+</article>
+<!-- Product 3: Tersedia -->
+<article class="product-card bg-surface-container-lowest border border-outline-variant rounded-xl p-space-md shadow-sm transition-all" data-available="true" data-name="es kopi susu gula aren" data-stock="24">
+<div class="flex items-start gap-3">
+<img alt="Es Kopi Susu Gula Aren" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="Refreshing Indonesian Es Kopi Susu Gula Aren in a clear plastic takeaway cup showing rich palm sugar caramel swirls blending with creamy milk and espresso over ice cubes. Bright, clean daylight photography against a crisp white minimalist background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCs2R6kvO3WecF9ePzBQlbclCVmN2qVg39l8jgSRxdeU7xwktjJl414rdir3T-c3iPjDrSZMQfdMX6KCX6kqi18uLLNlRpXUPlov3zGxYbejbuYaZ7Ht3XWOJsj_E8-0XxrnlkaGgr-t3R37lBoHKWHl232EQeQ_Wr2hNFGMDTvfuxrxJsKCONhPpmS_7xumAEoFpYvThR7SuAN173EeqFaX7wG750URlUK3lAuYHE"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="text-label-lg font-label-lg text-on-surface truncate">Es Kopi Susu Gula Aren</h2>
+<span class="status-badge px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm shrink-0">Tersedia</span>
+</div>
+<p class="text-headline-sm font-headline-sm text-primary tabular-nums mt-0.5">Rp 18.000</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Stok:</span>
+<div class="flex items-center bg-surface-container-low rounded-lg border border-outline-variant">
+<button aria-label="Kurangi stok" class="btn-dec w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-l-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="stock-val w-9 text-center text-label-md font-label-md text-on-surface tabular-nums">24</span>
+<button aria-label="Tambah stok" class="btn-inc w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-r-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</div>
+<label class="flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
+<span class="toggle-label text-label-md font-label-md text-primary">Tersedia</span>
+<input checked="" class="sr-only toggle-input" type="checkbox"/>
+<div class="toggle-track w-11 h-6 rounded-full bg-primary-container relative transition-colors duration-200">
+<div class="toggle-thumb w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm absolute top-0.5 left-0.5 translate-x-5 transition-transform duration-200"></div>
+</div>
+</label>
+</div>
+</article>
+<!-- Product 4: Menipis -->
+<article class="product-card bg-surface-container-lowest border border-outline-variant rounded-xl p-space-md shadow-sm transition-all" data-available="true" data-name="bakso urat komplit" data-stock="3">
+<div class="flex items-start gap-3">
+<img alt="Bakso Urat Komplit" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="Steaming bowl of Indonesian Bakso Urat Komplit with savory beef meatballs, yellow noodles, tofu, and fresh chopped green scallions in clear broth. Served in a modern white ceramic bowl under bright, clean natural lighting on a minimalist light-slate table." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDH9Hr0JHXOFEZKM5D958nHvDTOseRP8spdYwGsxBzttYmBkhxQjoFtbYkGeeTTTmd3pznKi2M_gIlYeJ_H6JOoXzABOkeEDhlhKIJ40oBI9VfMetBXnjk6wQy5C6ibRY9JVPOL5iNU1sk4Z-CUgQf1EDliGRWYVmZS2L_lO34Yl2gw78HjTKZkSDgD44H3aS-88kDhrISA0JVv8M5QU9fh-VUYQXqsp5EQHoY1c0E"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="text-label-lg font-label-lg text-on-surface truncate">Bakso Urat Komplit</h2>
+<span class="status-badge px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant text-label-sm font-label-sm shrink-0">Menipis</span>
+</div>
+<p class="text-headline-sm font-headline-sm text-primary tabular-nums mt-0.5">Rp 20.000</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Stok:</span>
+<div class="flex items-center bg-surface-container-low rounded-lg border border-outline-variant">
+<button aria-label="Kurangi stok" class="btn-dec w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-l-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="stock-val w-9 text-center text-label-md font-label-md text-secondary tabular-nums">3</span>
+<button aria-label="Tambah stok" class="btn-inc w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-r-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</div>
+<label class="flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
+<span class="toggle-label text-label-md font-label-md text-primary">Tersedia</span>
+<input checked="" class="sr-only toggle-input" type="checkbox"/>
+<div class="toggle-track w-11 h-6 rounded-full bg-primary-container relative transition-colors duration-200">
+<div class="toggle-thumb w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm absolute top-0.5 left-0.5 translate-x-5 transition-transform duration-200"></div>
+</div>
+</label>
+</div>
+</article>
+<!-- Product 5: Habis -->
+<article class="product-card bg-surface-container-lowest border border-outline-variant rounded-xl p-space-md shadow-sm transition-all opacity-80" data-available="false" data-name="mie ayam jamur" data-stock="0">
+<div class="flex items-start gap-3">
+<img alt="Mie Ayam Jamur" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-surface-container grayscale" data-alt="Indonesian Mie Ayam Jamur with glossy wheat noodles, savory diced chicken, shiitake mushrooms, and crisp green bok choy in a clean white bowl. Bright, airy food photography on a crisp white minimalist surface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDnioXBrfTuS7Cq7kKiiyIfOf-f2tQEDYfGgdpu1Asm8D1TARENCKeCKwKaNa9fcEqfD0Z6jDezhAFdn79Pz3BtqOqhmaVAgojTcd4vQ12J1p_8UMLDGbFsc8huKyRnpZd-RyZO-eI1jm7RIm1LI7z1_k3-VFEm7C_zWMMnxStqm52Uo0WLKPLMJBe-D8jD7OywsUOm3ux42SZ8xlHhofDqFLdpB7BxQCdvsplpwfA"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="text-label-lg font-label-lg text-on-surface truncate">Mie Ayam Jamur</h2>
+<span class="status-badge px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-label-sm font-label-sm shrink-0">Habis</span>
+</div>
+<p class="text-headline-sm font-headline-sm text-on-surface-variant tabular-nums mt-0.5">Rp 17.000</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Stok:</span>
+<div class="flex items-center bg-surface-container-low rounded-lg border border-outline-variant">
+<button aria-label="Kurangi stok" class="btn-dec w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-l-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="stock-val w-9 text-center text-label-md font-label-md text-error tabular-nums">0</span>
+<button aria-label="Tambah stok" class="btn-inc w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-r-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</div>
+<label class="flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
+<span class="toggle-label text-label-md font-label-md text-on-surface-variant">Habis</span>
+<input class="sr-only toggle-input" type="checkbox"/>
+<div class="toggle-track w-11 h-6 rounded-full bg-outline-variant relative transition-colors duration-200">
+<div class="toggle-thumb w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm absolute top-0.5 left-0.5 translate-x-0 transition-transform duration-200"></div>
+</div>
+</label>
+</div>
+</article>
+<!-- Product 6: Tersedia -->
+<article class="product-card bg-surface-container-lowest border border-outline-variant rounded-xl p-space-md shadow-sm transition-all" data-available="true" data-name="es teh manis jumbo" data-stock="45">
+<div class="flex items-start gap-3">
+<img alt="Es Teh Manis Jumbo" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="Tall glass of chilled Indonesian Es Teh Manis Jumbo with crystal clear ice cubes and rich amber brewed tea, garnished with a fresh mint leaf. Bright, refreshing natural daylight on a clean white minimalist table." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1ntkXBtNMaxdPQFCosEhqmIIQ5aMyieddHUHjEcixoT-0gIJsSjZj4mZqC4cMx0Kuas-c-zvtW8kx57F0TU3LCVaPeeJAprTeqnC2ROK080qMRNHNMFZXFWgdHU009fiH_Z__tLBXyFqaofB5BouzORQ1g2os2UqqYECNq0ARyO1Uk5u4lIi-tFkQSJ6tp0bt5kS4CCtbY63j5Y3dFNvSdrJskKQuLSQXQ2vvfXM"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h2 class="text-label-lg font-label-lg text-on-surface truncate">Es Teh Manis Jumbo</h2>
+<span class="status-badge px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm shrink-0">Tersedia</span>
+</div>
+<p class="text-headline-sm font-headline-sm text-primary tabular-nums mt-0.5">Rp 6.000</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Stok:</span>
+<div class="flex items-center bg-surface-container-low rounded-lg border border-outline-variant">
+<button aria-label="Kurangi stok" class="btn-dec w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-l-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="remove">remove</span>
+</button>
+<span class="stock-val w-9 text-center text-label-md font-label-md text-on-surface tabular-nums">45</span>
+<button aria-label="Tambah stok" class="btn-inc w-9 h-9 flex items-center justify-center text-on-surface hover:bg-surface-container rounded-r-lg active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+</button>
+</div>
+</div>
+<label class="flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
+<span class="toggle-label text-label-md font-label-md text-primary">Tersedia</span>
+<input checked="" class="sr-only toggle-input" type="checkbox"/>
+<div class="toggle-track w-11 h-6 rounded-full bg-primary-container relative transition-colors duration-200">
+<div class="toggle-thumb w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm absolute top-0.5 left-0.5 translate-x-5 transition-transform duration-200"></div>
+</div>
+</label>
+</div>
+</article>
+</section>
+<!-- Empty State (Hidden by default) -->
+<section class="hidden text-center py-12 px-4 bg-surface-container-lowest rounded-xl border border-outline-variant" id="empty-state">
+<div class="w-12 h-12 rounded-full bg-surface-container mx-auto flex items-center justify-center text-on-surface-variant mb-3">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+</div>
+<h3 class="text-headline-sm font-headline-sm text-on-surface">Produk tidak ditemukan</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">Coba kata kunci lain atau ubah filter status stok.</p>
+</section>
+</main>
+<!-- BottomNavBar (4-tab persistent navigation, Produk active) -->
+<nav class="fixed bottom-0 left-0 w-full h-16 z-50 flex justify-around items-center px-2 bg-surface-container-lowest shadow-sm">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="home">home</span>
+<span class="text-label-sm font-label-sm mt-0.5">Beranda</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="point_of_sale">point_of_sale</span>
+<span class="text-label-sm font-label-sm mt-0.5">Kasir</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-fixed text-primary rounded-full px-4 py-1 active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="inventory_2" data-weight="fill" style="font-variation-settings: 'FILL' 1;">inventory_2</span>
+<span class="text-label-sm font-label-sm mt-0.5">Produk</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="bar_chart">bar_chart</span>
+<span class="text-label-sm font-label-sm mt-0.5">Laporan</span>
+</a>
+</nav>
+<!-- Interactive Toast Feedback -->
+<div class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-inverse-surface text-inverse-on-surface text-label-md font-label-md shadow-md transition-all" id="toast">
+<span id="toast-msg">Stok diperbarui</span>
+</div>
+<script>
+    (function () {
+      const searchInput = document.getElementById('search-input');
+      const filterTabs = document.querySelectorAll('.filter-tab');
+      const productCards = document.querySelectorAll('.product-card');
+      const emptyState = document.getElementById('empty-state');
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      let currentFilter = 'semua';
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastMsg.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 1800);
+      }
+
+      function updateCounts() {
+        let semua = 0, menipis = 0, habis = 0;
+        productCards.forEach(card => {
+          semua++;
+          const stock = parseInt(card.dataset.stock, 10);
+          const available = card.dataset.available === 'true';
+          if (stock === 0 || !available) {
+            habis++;
+          } else if (stock <= 5) {
+            menipis++;
+          }
+        });
+        document.getElementById('count-semua').textContent = semua;
+        document.getElementById('count-menipis').textContent = menipis;
+        document.getElementById('count-habis').textContent = habis;
+      }
+
+      function applyFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        productCards.forEach(card => {
+          const name = card.dataset.name || '';
+          const stock = parseInt(card.dataset.stock, 10);
+          const available = card.dataset.available === 'true';
+
+          const matchesSearch = name.includes(query);
+          let matchesTab = true;
+          if (currentFilter === 'menipis') {
+            matchesTab = available && stock > 0 && stock <= 5;
+          } else if (currentFilter === 'habis') {
+            matchesTab = !available || stock === 0;
+          }
+
+          if (matchesSearch && matchesTab) {
+            card.classList.remove('hidden');
+            visibleCount++;
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+
+        if (visibleCount === 0) {
+          emptyState.classList.remove('hidden');
+        } else {
+          emptyState.classList.add('hidden');
+        }
+      }
+
+      function syncCardUI(card) {
+        const stock = parseInt(card.dataset.stock, 10);
+        const available = card.dataset.available === 'true';
+        const stockVal = card.querySelector('.stock-val');
+        const badge = card.querySelector('.status-badge');
+        const toggleInput = card.querySelector('.toggle-input');
+        const toggleLabel = card.querySelector('.toggle-label');
+        const toggleTrack = card.querySelector('.toggle-track');
+        const toggleThumb = card.querySelector('.toggle-thumb');
+        const img = card.querySelector('img');
+
+        stockVal.textContent = stock;
+        toggleInput.checked = available;
+
+        if (!available || stock === 0) {
+          badge.textContent = 'Habis';
+          badge.className = 'status-badge px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-label-sm font-label-sm shrink-0';
+          stockVal.className = 'stock-val w-9 text-center text-label-md font-label-md text-error tabular-nums';
+          toggleLabel.textContent = 'Habis';
+          toggleLabel.className = 'toggle-label text-label-md font-label-md text-on-surface-variant';
+          toggleTrack.className = 'toggle-track w-11 h-6 rounded-full bg-outline-variant relative transition-colors duration-200';
+          toggleThumb.className = 'toggle-thumb w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm absolute top-0.5 left-0.5 translate-x-0 transition-transform duration-200';
+          card.classList.add('opacity-80');
+          img.classList.add('grayscale');
+        } else if (stock <= 5) {
+          badge.textContent = 'Menipis';
+          badge.className = 'status-badge px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant text-label-sm font-label-sm shrink-0';
+          stockVal.className = 'stock-val w-9 text-center text-label-md font-label-md text-secondary tabular-nums';
+          toggleLabel.textContent = 'Tersedia';
+          toggleLabel.className = 'toggle-label text-label-md font-label-md text-primary';
+          toggleTrack.className = 'toggle-track w-11 h-6 rounded-full bg-primary-container relative transition-colors duration-200';
+          toggleThumb.className = 'toggle-thumb w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm absolute top-0.5 left-0.5 translate-x-5 transition-transform duration-200';
+          card.classList.remove('opacity-80');
+          img.classList.remove('grayscale');
+        } else {
+          badge.textContent = 'Tersedia';
+          badge.className = 'status-badge px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm shrink-0';
+          stockVal.className = 'stock-val w-9 text-center text-label-md font-label-md text-on-surface tabular-nums';
+          toggleLabel.textContent = 'Tersedia';
+          toggleLabel.className = 'toggle-label text-label-md font-label-md text-primary';
+          toggleTrack.className = 'toggle-track w-11 h-6 rounded-full bg-primary-container relative transition-colors duration-200';
+          toggleThumb.className = 'toggle-thumb w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm absolute top-0.5 left-0.5 translate-x-5 transition-transform duration-200';
+          card.classList.remove('opacity-80');
+          img.classList.remove('grayscale');
+        }
+
+        updateCounts();
+        applyFilters();
+      }
+
+      filterTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          currentFilter = tab.dataset.filter;
+          filterTabs.forEach(t => {
+            if (t === tab) {
+              t.className = 'filter-tab min-h-[40px] px-4 rounded-full bg-primary-fixed text-primary text-label-md font-label-md flex items-center gap-1.5 shrink-0 active:scale-95 transition-all duration-150';
+            } else {
+              t.className = 'filter-tab min-h-[40px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md flex items-center gap-1.5 shrink-0 hover:bg-surface-container active:scale-95 transition-all duration-150';
+            }
+          });
+          applyFilters();
+        });
+      });
+
+      searchInput.addEventListener('input', applyFilters);
+
+      productCards.forEach(card => {
+        const btnDec = card.querySelector('.btn-dec');
+        const btnInc = card.querySelector('.btn-inc');
+        const toggleInput = card.querySelector('.toggle-input');
+
+        btnDec.addEventListener('click', () => {
+          let stock = parseInt(card.dataset.stock, 10);
+          if (stock > 0) {
+            stock--;
+            card.dataset.stock = stock;
+            if (stock === 0) {
+              card.dataset.available = 'false';
+            }
+            syncCardUI(card);
+          }
+        });
+
+        btnInc.addEventListener('click', () => {
+          let stock = parseInt(card.dataset.stock, 10);
+          stock++;
+          card.dataset.stock = stock;
+          if (stock > 0) {
+            card.dataset.available = 'true';
+          }
+          syncCardUI(card);
+        });
+
+        toggleInput.addEventListener('change', () => {
+          card.dataset.available = toggleInput.checked ? 'true' : 'false';
+          if (toggleInput.checked && parseInt(card.dataset.stock, 10) === 0) {
+            card.dataset.stock = '1';
+          }
+          syncCardUI(card);
+          showToast(toggleInput.checked ? 'Produk ditandai Tersedia' : 'Produk ditandai Habis');
+        });
+      });
+
+      document.getElementById('btn-add-product').addEventListener('click', () => {
+        showToast('Membuka form Tambah Produk Baru...');
+      });
+    })();
+  </script>
+</body></html>

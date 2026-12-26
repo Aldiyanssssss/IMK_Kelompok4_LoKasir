@@ -1,0 +1,6 @@
+{
+  "name": "LokaKasir",
+  "description": "Aplikasi kasir ringan (POS), manajemen stok produk, dan laporan penjualan harian untuk UMKM.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
