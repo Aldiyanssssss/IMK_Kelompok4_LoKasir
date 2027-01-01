@@ -1,11 +1,12 @@
 """Aplikasi utama FastAPI untuk backend LokaKasir."""
 
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 import time
 import uuid
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile, status
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -35,6 +36,7 @@ from schemas import (
     ProductOut,
     ProductsListResponse,
     ProductUpdateRequest,
+    QrisConfigOut,
     ReportOut,
     ReportPeriod,
     StockAdjustRequest,
@@ -45,10 +47,122 @@ from schemas import (
     TransactionOut,
 )
 
+
+def _column_exists(cursor, table_name: str, column_name: str) -> bool:
+    cursor.execute(
+        """
+        SELECT 1
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = %s
+          AND COLUMN_NAME = %s
+        LIMIT 1
+        """,
+        (table_name, column_name),
+    )
+    return cursor.fetchone() is not None
+
+
+def _index_exists(cursor, table_name: str, index_name: str) -> bool:
+    cursor.execute(
+        """
+        SELECT 1
+        FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = %s
+          AND INDEX_NAME = %s
+        LIMIT 1
+        """,
+        (table_name, index_name),
+    )
+    return cursor.fetchone() is not None
+
+
+def _ensure_qris_and_idempotency_schema() -> None:
+    """Memastikan tabel pengaturan QRIS dan kolom metadata transaksi tersedia."""
+    try:
+        with db_cursor(commit=True) as (_, cursor):
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS store_payment_settings (
+                  store_id VARCHAR(64) NOT NULL,
+                  qris_mode ENUM('static', 'dynamic') NOT NULL DEFAULT 'static',
+                  qris_image_url VARCHAR(500) NULL DEFAULT NULL,
+                  qris_image_name VARCHAR(255) NULL DEFAULT NULL,
+                  qris_merchant_name VARCHAR(150) NULL DEFAULT NULL,
+                  qris_nmid VARCHAR(64) NULL DEFAULT NULL,
+                  qris_uploaded_at DATETIME NULL DEFAULT NULL,
+                  payment_gateway_provider VARCHAR(64) NULL DEFAULT NULL,
+                  payment_gateway_enabled TINYINT(1) NOT NULL DEFAULT 0,
+                  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                  PRIMARY KEY (store_id),
+                  CONSTRAINT fk_payment_settings_store
+                    FOREIGN KEY (store_id) REFERENCES stores(id)
+                    ON DELETE CASCADE
+                    ON UPDATE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            if not _column_exists(cursor, "transactions", "client_request_id"):
+                cursor.execute(
+                    """
+                    ALTER TABLE transactions
+                    ADD COLUMN client_request_id VARCHAR(64) NULL DEFAULT NULL AFTER receipt_no
+                    """
+                )
+            if not _column_exists(cursor, "transactions", "payment_mode"):
+                cursor.execute(
+                    """
+                    ALTER TABLE transactions
+                    ADD COLUMN payment_mode ENUM('cash', 'static_qris', 'dynamic_qris')
+                    NOT NULL DEFAULT 'cash' AFTER method
+                    """
+                )
+                cursor.execute(
+                    """
+                    UPDATE transactions
+                    SET payment_mode = 'static_qris'
+                    WHERE method = 'qris'
+                    """
+                )
+            if not _column_exists(cursor, "transactions", "payment_status"):
+                cursor.execute(
+                    """
+                    ALTER TABLE transactions
+                    ADD COLUMN payment_status ENUM('paid', 'verified_manual')
+                    NOT NULL DEFAULT 'paid' AFTER payment_mode
+                    """
+                )
+                cursor.execute(
+                    """
+                    UPDATE transactions
+                    SET payment_status = 'verified_manual'
+                    WHERE method = 'qris'
+                    """
+                )
+            if not _index_exists(cursor, "transactions", "uq_transactions_client_req"):
+                cursor.execute(
+                    """
+                    ALTER TABLE transactions
+                    ADD UNIQUE KEY uq_transactions_client_req (client_request_id)
+                    """
+                )
+    except Exception:
+        # Jangan gagalkan startup apabila MySQL belum aktif saat server dinyalakan
+        pass
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    _ensure_qris_and_idempotency_schema()
+    yield
+
+
 app = FastAPI(
     title="LokaKasir API",
     description="Backend FastAPI + MySQL untuk aplikasi kasir UMKM LokaKasir",
-    version="1.0.0",
+    version="1.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -113,10 +227,98 @@ def _fetch_all_products(cursor, store_id: str) -> list[ProductOut]:
     return [_row_to_product(r) for r in cursor.fetchall()]
 
 
+def _validate_image_magic_bytes(contents: bytes, ext: str) -> bool:
+    """Memvalidasi header binary file gambar agar ekstensi palsu ditolak."""
+    if ext in {".jpg", ".jpeg"}:
+        return contents.startswith(b"\xff\xd8\xff")
+    if ext == ".png":
+        return contents.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext == ".webp":
+        return len(contents) >= 12 and contents[:4] == b"RIFF" and contents[8:12] == b"WEBP"
+    return False
+
+
+def _row_to_qris_config(row: dict | None, store_name: str | None = None) -> QrisConfigOut:
+    if not row or not row.get("qris_image_url"):
+        return QrisConfigOut(
+            configured=False,
+            mode=row["qris_mode"] if row and row.get("qris_mode") else "static",
+            imageUrl=None,
+            imageName=None,
+            merchantName=(row.get("qris_merchant_name") if row else None) or store_name,
+            nmid=row.get("qris_nmid") if row else None,
+            uploadedAt=None,
+            dynamicGatewayEnabled=bool(row["payment_gateway_enabled"]) if row else False,
+            paymentGatewayProvider=row.get("payment_gateway_provider") if row else None,
+        )
+    return QrisConfigOut(
+        configured=True,
+        mode=row["qris_mode"] or "static",
+        imageUrl=row["qris_image_url"],
+        imageName=row["qris_image_name"],
+        merchantName=row["qris_merchant_name"] or store_name,
+        nmid=row["qris_nmid"],
+        uploadedAt=to_epoch_ms(row["qris_uploaded_at"]),
+        dynamicGatewayEnabled=bool(row["payment_gateway_enabled"]),
+        paymentGatewayProvider=row["payment_gateway_provider"],
+    )
+
+
+def _fetch_transaction_by_id(cursor, store_id: str, tx_id: str) -> TransactionOut | None:
+    cursor.execute(
+        """
+        SELECT id, receipt_no, method, payment_mode, payment_status,
+               total, cash_received, change_amount, summary_text, created_at
+        FROM transactions
+        WHERE store_id = %s AND id = %s
+        LIMIT 1
+        """,
+        (store_id, tx_id),
+    )
+    row = cursor.fetchone()
+    if not row:
+        return None
+    cursor.execute(
+        """
+        SELECT product_id, product_name, unit_price, qty, category
+        FROM transaction_items
+        WHERE transaction_id = %s
+        ORDER BY id ASC
+        """,
+        (tx_id,),
+    )
+    items = [
+        TransactionItemOut(
+            productId=item_row["product_id"],
+            name=item_row["product_name"],
+            price=int(item_row["unit_price"]),
+            qty=int(item_row["qty"]),
+            category=item_row["category"],
+        )
+        for item_row in cursor.fetchall()
+    ]
+    created_at: datetime = row["created_at"]
+    return TransactionOut(
+        id=row["id"],
+        receiptNo=row["receipt_no"],
+        timeLabel=format_time_label_wib(created_at),
+        timestamp=to_epoch_ms(created_at) or 0,
+        method=row["method"],
+        paymentMode=row.get("payment_mode"),
+        paymentStatus=row.get("payment_status"),
+        total=int(row["total"]),
+        cashReceived=int(row["cash_received"]) if row["cash_received"] is not None else None,
+        change=int(row["change_amount"]),
+        items=items,
+        summaryText=row["summary_text"],
+    )
+
+
 def _fetch_transactions_with_items(cursor, store_id: str, limit: int = 50) -> list[TransactionOut]:
     cursor.execute(
         """
-        SELECT id, receipt_no, method, total, cash_received, change_amount, summary_text, created_at
+        SELECT id, receipt_no, method, payment_mode, payment_status,
+               total, cash_received, change_amount, summary_text, created_at
         FROM transactions
         WHERE store_id = %s
         ORDER BY created_at DESC, id DESC
@@ -161,6 +363,8 @@ def _fetch_transactions_with_items(cursor, store_id: str, limit: int = 50) -> li
                 timeLabel=format_time_label_wib(created_at),
                 timestamp=to_epoch_ms(created_at) or 0,
                 method=row["method"],
+                paymentMode=row.get("payment_mode"),
+                paymentStatus=row.get("payment_status"),
                 total=int(row["total"]),
                 cashReceived=(
                     int(row["cash_received"]) if row["cash_received"] is not None else None
@@ -267,6 +471,215 @@ def update_store_status(payload: StoreStatusUpdate, store_id: str = DEFAULT_STOR
     return _row_to_store(updated)
 
 
+@app.get("/api/store/qris", response_model=QrisConfigOut)
+def get_store_qris(store_id: str = DEFAULT_STORE_ID):
+    """Mengambil konfigurasi gambar QRIS merchant untuk toko aktif."""
+    with db_cursor() as (_, cursor):
+        cursor.execute("SELECT id, name FROM stores WHERE id = %s", (store_id,))
+        store_row = cursor.fetchone()
+        if not store_row:
+            raise HTTPException(status_code=404, detail="Data toko tidak ditemukan.")
+
+        cursor.execute(
+            """
+            SELECT store_id, qris_mode, qris_image_url, qris_image_name,
+                   qris_merchant_name, qris_nmid, qris_uploaded_at,
+                   payment_gateway_provider, payment_gateway_enabled
+            FROM store_payment_settings
+            WHERE store_id = %s
+            """,
+            (store_id,),
+        )
+        row = cursor.fetchone()
+
+    # Pastikan file lokal yang direferensikan masih ada di disk
+    if row and row.get("qris_image_url") and row["qris_image_url"].startswith("/uploads/"):
+        filename = row["qris_image_url"].removeprefix("/uploads/").strip()
+        target = (UPLOADS_DIR / filename).resolve()
+        if target.parent != UPLOADS_DIR.resolve() or not target.is_file():
+            row = {**row, "qris_image_url": None, "qris_image_name": None, "qris_uploaded_at": None}
+
+    return _row_to_qris_config(row, store_name=store_row["name"])
+
+
+@app.post("/api/store/qris", response_model=QrisConfigOut)
+async def save_store_qris(
+    file: UploadFile | None = File(default=None),
+    merchantName: str | None = Form(default=None),
+    nmid: str | None = Form(default=None),
+    store_id: str = DEFAULT_STORE_ID,
+):
+    """Mengunggah atau memperbarui gambar QRIS resmi milik merchant."""
+    clean_merchant = merchantName.strip()[:150] if merchantName and merchantName.strip() else None
+    clean_nmid = nmid.strip()[:64] if nmid and nmid.strip() else None
+
+    new_url: str | None = None
+    new_original_name: str | None = None
+    dest_path: Path | None = None
+
+    if file is not None and file.filename:
+        ext = Path(file.filename).suffix.lower()
+        if ext not in ALLOWED_IMAGE_EXTENSIONS:
+            raise HTTPException(
+                status_code=400,
+                detail="Format gambar QRIS harus JPG, JPEG, PNG, atau WebP.",
+            )
+        if file.content_type and file.content_type.lower() not in {
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/webp",
+        }:
+            raise HTTPException(
+                status_code=400,
+                detail="Tipe file QRIS tidak valid. Gunakan JPG, JPEG, PNG, atau WebP.",
+            )
+
+        contents = await file.read()
+        if len(contents) == 0:
+            raise HTTPException(status_code=400, detail="File gambar QRIS kosong.")
+        if len(contents) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail="Ukuran gambar QRIS maksimal 5 MB.",
+            )
+        if not _validate_image_magic_bytes(contents, ext):
+            raise HTTPException(
+                status_code=400,
+                detail="Isi file bukan gambar JPG, PNG, atau WebP yang valid.",
+            )
+
+        saved_name = f"qris_{uuid.uuid4().hex}{ext}"
+        dest_path = UPLOADS_DIR / saved_name
+        dest_path.write_bytes(contents)
+        new_url = f"/uploads/{saved_name}"
+        new_original_name = Path(file.filename).name[:255]
+
+    try:
+        with db_cursor(commit=True) as (_, cursor):
+            cursor.execute("SELECT id, name FROM stores WHERE id = %s", (store_id,))
+            store_row = cursor.fetchone()
+            if not store_row:
+                raise HTTPException(status_code=404, detail="Data toko tidak ditemukan.")
+
+            cursor.execute(
+                """
+                SELECT qris_image_url, qris_image_name, qris_merchant_name, qris_nmid, qris_uploaded_at
+                FROM store_payment_settings
+                WHERE store_id = %s
+                FOR UPDATE
+                """,
+                (store_id,),
+            )
+            existing = cursor.fetchone()
+
+            if new_url is None and (not existing or not existing.get("qris_image_url")):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Pilih file gambar QRIS terlebih dahulu.",
+                )
+
+            old_url = existing["qris_image_url"] if existing else None
+            final_url = new_url if new_url is not None else old_url
+            final_name = (
+                new_original_name
+                if new_original_name is not None
+                else (existing["qris_image_name"] if existing else None)
+            )
+            final_merchant = (
+                clean_merchant
+                if clean_merchant is not None
+                else (existing["qris_merchant_name"] if existing and existing["qris_merchant_name"] else store_row["name"])
+            )
+            final_nmid = (
+                clean_nmid
+                if nmid is not None
+                else (existing["qris_nmid"] if existing else None)
+            )
+
+            cursor.execute(
+                """
+                INSERT INTO store_payment_settings (
+                  store_id, qris_mode, qris_image_url, qris_image_name,
+                  qris_merchant_name, qris_nmid, qris_uploaded_at
+                )
+                VALUES (%s, 'static', %s, %s, %s, %s, NOW())
+                ON DUPLICATE KEY UPDATE
+                  qris_mode = 'static',
+                  qris_image_url = VALUES(qris_image_url),
+                  qris_image_name = VALUES(qris_image_name),
+                  qris_merchant_name = VALUES(qris_merchant_name),
+                  qris_nmid = VALUES(qris_nmid),
+                  qris_uploaded_at = IF(%s = 1, NOW(), qris_uploaded_at)
+                """,
+                (
+                    store_id,
+                    final_url,
+                    final_name,
+                    final_merchant,
+                    final_nmid,
+                    1 if new_url is not None else 0,
+                ),
+            )
+
+            cursor.execute(
+                """
+                SELECT store_id, qris_mode, qris_image_url, qris_image_name,
+                       qris_merchant_name, qris_nmid, qris_uploaded_at,
+                       payment_gateway_provider, payment_gateway_enabled
+                FROM store_payment_settings
+                WHERE store_id = %s
+                """,
+                (store_id,),
+            )
+            updated = cursor.fetchone()
+
+        if new_url is not None and old_url and old_url != new_url:
+            _remove_uploaded_file_if_unused(old_url)
+
+        return _row_to_qris_config(updated, store_name=store_row["name"])
+    except Exception:
+        if dest_path is not None and dest_path.is_file():
+            try:
+                dest_path.unlink()
+            except OSError:
+                pass
+        raise
+
+
+@app.delete("/api/store/qris", response_model=QrisConfigOut)
+def delete_store_qris(store_id: str = DEFAULT_STORE_ID):
+    """Menghapus gambar QRIS merchant dari pengaturan toko."""
+    with db_cursor(commit=True) as (_, cursor):
+        cursor.execute("SELECT id, name FROM stores WHERE id = %s", (store_id,))
+        store_row = cursor.fetchone()
+        if not store_row:
+            raise HTTPException(status_code=404, detail="Data toko tidak ditemukan.")
+
+        cursor.execute(
+            "SELECT qris_image_url FROM store_payment_settings WHERE store_id = %s",
+            (store_id,),
+        )
+        existing = cursor.fetchone()
+        old_url = existing["qris_image_url"] if existing else None
+
+        cursor.execute(
+            """
+            UPDATE store_payment_settings
+            SET qris_image_url = NULL,
+                qris_image_name = NULL,
+                qris_uploaded_at = NULL
+            WHERE store_id = %s
+            """,
+            (store_id,),
+        )
+
+    if old_url:
+        _remove_uploaded_file_if_unused(old_url)
+
+    return _row_to_qris_config(None, store_name=store_row["name"])
+
+
 @app.post("/api/upload")
 async def upload_product_image(file: UploadFile = File(...)):
     """Menyimpan gambar produk ke folder uploads/ dan mengembalikan path URL."""
@@ -293,6 +706,11 @@ async def upload_product_image(file: UploadFile = File(...)):
         raise HTTPException(
             status_code=400,
             detail="Ukuran gambar maksimal 5 MB.",
+        )
+    if not _validate_image_magic_bytes(contents, ext):
+        raise HTTPException(
+            status_code=400,
+            detail="Isi file bukan gambar JPG, PNG, atau WebP yang valid.",
         )
 
     saved_name = f"prod_{uuid.uuid4().hex}{ext}"
@@ -600,7 +1018,7 @@ def list_transactions(
 
 @app.post("/api/transactions", response_model=CheckoutResponse, status_code=status.HTTP_201_CREATED)
 def create_transaction(payload: CheckoutRequest, store_id: str = DEFAULT_STORE_ID):
-    """Menyimpan transaksi baru secara atomik dan mengurangi stok produk."""
+    """Menyimpan transaksi baru secara atomik, idempoten, dan mengurangi stok produk."""
     qty_by_product: dict[str, int] = {}
     for item in payload.items:
         qty_by_product[item.productId] = qty_by_product.get(item.productId, 0) + item.qty
@@ -609,7 +1027,55 @@ def create_transaction(payload: CheckoutRequest, store_id: str = DEFAULT_STORE_I
     if not product_ids:
         raise HTTPException(status_code=400, detail="Keranjang pesanan masih kosong.")
 
+    clean_req_id = (
+        payload.clientRequestId.strip()[:64]
+        if payload.clientRequestId and payload.clientRequestId.strip()
+        else None
+    )
+
     with db_cursor(commit=True) as (_, cursor):
+        # Cek idempotency untuk mencegah transaksi tercatat dua kali akibat klik berulang
+        if clean_req_id:
+            cursor.execute(
+                """
+                SELECT id FROM transactions
+                WHERE store_id = %s AND client_request_id = %s
+                LIMIT 1
+                """,
+                (store_id, clean_req_id),
+            )
+            existing_tx_row = cursor.fetchone()
+            if existing_tx_row:
+                existing_tx = _fetch_transaction_by_id(cursor, store_id, existing_tx_row["id"])
+                if existing_tx:
+                    return CheckoutResponse(
+                        transaction=existing_tx,
+                        products=_fetch_all_products(cursor, store_id),
+                    )
+
+        # Validasi konfigurasi & konfirmasi manual QRIS statis
+        if payload.method == "qris":
+            cursor.execute(
+                """
+                SELECT qris_image_url
+                FROM store_payment_settings
+                WHERE store_id = %s
+                LIMIT 1
+                """,
+                (store_id,),
+            )
+            qris_row = cursor.fetchone()
+            if not qris_row or not qris_row.get("qris_image_url"):
+                raise HTTPException(
+                    status_code=400,
+                    detail="QRIS merchant belum dikonfigurasi. Unggah gambar QRIS terlebih dahulu di Pengaturan QRIS.",
+                )
+            if payload.qrisConfirmed is not True:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Harap verifikasi dan centang konfirmasi bahwa pembayaran QRIS sudah masuk sebelum menyelesaikan transaksi.",
+                )
+
         placeholders = ", ".join(["%s"] * len(product_ids))
         cursor.execute(
             f"""
@@ -661,9 +1127,13 @@ def create_transaction(payload: CheckoutRequest, store_id: str = DEFAULT_STORE_I
                 )
             cash_received = payload.cashReceived
             change_amount = cash_received - total
+            payment_mode = "cash"
+            payment_status = "paid"
         else:
             cash_received = None
             change_amount = 0
+            payment_mode = "static_qris"
+            payment_status = "verified_manual"
 
         today_prefix = datetime.now().strftime("LK-%Y%m%d-")
         cursor.execute(
@@ -685,14 +1155,20 @@ def create_transaction(payload: CheckoutRequest, store_id: str = DEFAULT_STORE_I
 
         cursor.execute(
             """
-            INSERT INTO transactions (id, store_id, receipt_no, method, total, cash_received, change_amount, summary_text)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO transactions (
+              id, store_id, receipt_no, client_request_id, method,
+              payment_mode, payment_status, total, cash_received, change_amount, summary_text
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 tx_id,
                 store_id,
                 receipt_no,
+                clean_req_id,
                 payload.method,
+                payment_mode,
+                payment_status,
                 total,
                 cash_received,
                 change_amount,
@@ -732,6 +1208,8 @@ def create_transaction(payload: CheckoutRequest, store_id: str = DEFAULT_STORE_I
         timeLabel=format_time_label_wib(created_at),
         timestamp=to_epoch_ms(created_at) or 0,
         method=payload.method,
+        paymentMode=payment_mode,
+        paymentStatus=payment_status,
         total=total,
         cashReceived=cash_received,
         change=change_amount,
@@ -813,7 +1291,6 @@ def get_report(
             WHERE t.store_id = %s AND {current_filter.replace('created_at', 't.created_at')}
             GROUP BY ti.product_name, ti.category
             ORDER BY revenue DESC, sold DESC
-            LIMIT 3
             """,
             (store_id,),
         )
@@ -829,8 +1306,8 @@ def get_report(
         tunai_pct = round((tunai_total / total_sales) * 100)
         qris_pct = 100 - tunai_pct
     else:
-        tunai_pct = 50
-        qris_pct = 50
+        tunai_pct = 0
+        qris_pct = 0
 
     return ReportOut(
         period=period,

@@ -2,6 +2,7 @@ import {
   PaymentMethod,
   Product,
   ProductCategory,
+  QrisConfig,
   ReportPeriod,
   ReportSummary,
   StoreInfo,
@@ -58,6 +59,37 @@ export function toggleStoreOpenApi(isOpen?: boolean): Promise<StoreInfo> {
   return apiRequest<StoreInfo>('/api/store/status', {
     method: 'PATCH',
     body: JSON.stringify(isOpen === undefined ? {} : { isOpen }),
+  });
+}
+
+export function fetchQrisConfigApi(): Promise<QrisConfig> {
+  return apiRequest<QrisConfig>('/api/store/qris');
+}
+
+export function saveQrisConfigApi(payload: {
+  file?: File;
+  merchantName?: string;
+  nmid?: string;
+}): Promise<QrisConfig> {
+  const formData = new FormData();
+  if (payload.file) {
+    formData.append('file', payload.file);
+  }
+  if (payload.merchantName !== undefined) {
+    formData.append('merchantName', payload.merchantName);
+  }
+  if (payload.nmid !== undefined) {
+    formData.append('nmid', payload.nmid);
+  }
+  return apiRequest<QrisConfig>('/api/store/qris', {
+    method: 'POST',
+    body: formData,
+  });
+}
+
+export function deleteQrisConfigApi(): Promise<QrisConfig> {
+  return apiRequest<QrisConfig>('/api/store/qris', {
+    method: 'DELETE',
   });
 }
 
@@ -149,6 +181,8 @@ export function createTransactionApi(payload: {
   method: PaymentMethod;
   cashReceived?: number;
   items: Array<{ productId: string; qty: number }>;
+  clientRequestId?: string;
+  qrisConfirmed?: boolean;
 }): Promise<{ transaction: Transaction; products: Product[] }> {
   return apiRequest('/api/transactions', {
     method: 'POST',

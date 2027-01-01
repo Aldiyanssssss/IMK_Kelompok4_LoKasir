@@ -10,8 +10,10 @@ import {
   AlertTriangle,
   CheckCircle2,
   LogOut,
+  QrCode,
 } from 'lucide-react';
 import { Product, ScreenId, StoreInfo } from '../types';
+import { useQrisSettingsOpener } from '../context/QrisSettingsContext';
 
 interface AppShellProps {
   activeScreen: Exclude<ScreenId, 'login' | 'pembayaran'>;
@@ -37,6 +39,7 @@ export function AppShell({
   bottomAddon,
 }: AppShellProps) {
   const [showNotif, setShowNotif] = useState(false);
+  const openQrisSettings = useQrisSettingsOpener();
 
   const navItems: Array<{
     id: Exclude<ScreenId, 'login' | 'pembayaran'>;
@@ -119,7 +122,19 @@ export function AppShell({
           </nav>
 
           {/* Right Action Zone */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {openQrisSettings && (
+              <button
+                type="button"
+                aria-label="Pengaturan QRIS"
+                title="Pengaturan QRIS Merchant"
+                onClick={openQrisSettings}
+                className="inline-flex items-center justify-center gap-1.5 w-11 h-11 md:w-auto md:px-3 md:py-2 rounded-full md:rounded-lg text-[13px] font-semibold text-on-surface-variant hover:bg-surface-container hover:text-primary active:scale-95 transition-all whitespace-nowrap shrink-0"
+              >
+                <QrCode className="w-5 h-5 md:w-4 md:h-4" />
+                <span className="hidden lg:inline">QRIS</span>
+              </button>
+            )}
             <button
               type="button"
               aria-label="Notifikasi"

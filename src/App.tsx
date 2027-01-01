@@ -8,6 +8,8 @@ import { KasirScreen } from './screens/KasirScreen';
 import { PembayaranScreen } from './screens/PembayaranScreen';
 import { ProdukScreen } from './screens/ProdukScreen';
 import { LaporanScreen } from './screens/LaporanScreen';
+import { QrisSettingsModal } from './components/QrisSettingsModal';
+import { QrisSettingsContext } from './context/QrisSettingsContext';
 
 const AUTH_SESSION_KEY = 'lokakasir_authenticated_v1';
 
@@ -22,6 +24,7 @@ function getInitialAuth(): boolean {
 export default function App() {
   const {
     store,
+    qrisConfig,
     products,
     transactions,
     todayReport,
@@ -30,6 +33,9 @@ export default function App() {
     apiError,
     autoPurgedCount,
     refreshData,
+    refreshQrisConfig,
+    saveQrisConfig,
+    deleteQrisConfig,
     login,
     toggleStoreOpen,
     updateCartQty,
@@ -48,6 +54,7 @@ export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>(() =>
     getInitialAuth() ? 'beranda' : 'login'
   );
+  const [showQrisSettings, setShowQrisSettings] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -107,8 +114,16 @@ export default function App() {
     navigate('login');
   };
 
+  const openQrisSettings = useCallback(() => {
+    setShowQrisSettings(true);
+    refreshQrisConfig().catch(() => {
+      // Tetap buka modal dengan state yang ada
+    });
+  }, [refreshQrisConfig]);
+
   return (
-    <div className="min-h-screen bg-background text-on-background">
+    <QrisSettingsContext.Provider value={openQrisSettings}>
+      <div className="min-h-screen bg-background text-on-background">
       {currentScreen !== 'login' && apiError && (
         <div className="bg-error-container text-on-error-container px-4 py-2.5 text-[13px] flex items-center justify-between gap-3 border-b border-error/20 no-print">
           <span>{apiError}</span>
@@ -163,9 +178,12 @@ export default function App() {
       {currentScreen === 'pembayaran' && (
         <PembayaranScreen
           store={store}
+          qrisConfig={qrisConfig}
           products={products}
           cart={cart}
           onBackToPos={() => navigate('kasir')}
+          onOpenQrisSettings={openQrisSettings}
+          onRefreshQrisConfig={refreshQrisConfig}
           onCompleteOrder={completeOrder}
           onFinishAndNewTransaction={(msg) => {
             clearCart();
@@ -209,6 +227,17 @@ export default function App() {
         />
       )}
 
+      {showQrisSettings && (
+        <QrisSettingsModal
+          store={store}
+          qrisConfig={qrisConfig}
+          onClose={() => setShowQrisSettings(false)}
+          onSaveQris={saveQrisConfig}
+          onDeleteQris={deleteQrisConfig}
+          onShowToast={showToast}
+        />
+      )}
+
       {/* Global Floating Receipt / Feedback Toast */}
       {toastMsg && (
         <div
@@ -228,5 +257,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </QrisSettingsContext.Provider>
   );
 }

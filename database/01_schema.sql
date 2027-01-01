@@ -56,7 +56,10 @@ CREATE TABLE IF NOT EXISTS transactions (
   id VARCHAR(64) NOT NULL,
   store_id VARCHAR(64) NOT NULL,
   receipt_no VARCHAR(50) NOT NULL,
+  client_request_id VARCHAR(64) NULL DEFAULT NULL COMMENT 'Idempotency key untuk mencegah transaksi tercatat ganda',
   method ENUM('tunai', 'qris') NOT NULL,
+  payment_mode ENUM('cash', 'static_qris', 'dynamic_qris') NOT NULL DEFAULT 'cash',
+  payment_status ENUM('paid', 'verified_manual') NOT NULL DEFAULT 'paid',
   total INT UNSIGNED NOT NULL,
   cash_received INT UNSIGNED NULL DEFAULT NULL,
   change_amount INT UNSIGNED NOT NULL DEFAULT 0,
@@ -64,6 +67,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_transactions_store_receipt (store_id, receipt_no),
+  UNIQUE KEY uq_transactions_client_req (client_request_id),
   KEY idx_transactions_store_created (store_id, created_at),
   KEY idx_transactions_store_method_created (store_id, method, created_at),
   CONSTRAINT fk_transactions_store
@@ -95,5 +99,26 @@ CREATE TABLE IF NOT EXISTS transaction_items (
   CONSTRAINT fk_items_product
     FOREIGN KEY (product_id) REFERENCES products(id)
     ON DELETE SET NULL
+    ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 5. Tabel Pengaturan Pembayaran & QRIS Merchant
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS store_payment_settings (
+  store_id VARCHAR(64) NOT NULL,
+  qris_mode ENUM('static', 'dynamic') NOT NULL DEFAULT 'static',
+  qris_image_url VARCHAR(500) NULL DEFAULT NULL,
+  qris_image_name VARCHAR(255) NULL DEFAULT NULL,
+  qris_merchant_name VARCHAR(150) NULL DEFAULT NULL,
+  qris_nmid VARCHAR(64) NULL DEFAULT NULL,
+  qris_uploaded_at DATETIME NULL DEFAULT NULL,
+  payment_gateway_provider VARCHAR(64) NULL DEFAULT NULL COMMENT 'Disiapkan untuk integrasi QRIS dinamis resmi di masa mendatang',
+  payment_gateway_enabled TINYINT(1) NOT NULL DEFAULT 0,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (store_id),
+  CONSTRAINT fk_payment_settings_store
+    FOREIGN KEY (store_id) REFERENCES stores(id)
+    ON DELETE CASCADE
     ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,29 +1,55 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Banknote,
   Check,
   CheckCircle2,
+  Loader2,
+  Maximize2,
   Printer,
   QrCode,
+  Settings,
+  ShieldCheck,
+  X,
 } from 'lucide-react';
 import { formatRupiah } from '../data/seed';
-import { PaymentMethod, Product, StoreInfo, Transaction } from '../types';
+import { PaymentMethod, Product, QrisConfig, StoreInfo, Transaction } from '../types';
+
+function createClientRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 interface PembayaranScreenProps {
   store: StoreInfo;
+  qrisConfig: QrisConfig | null;
   products: Product[];
   cart: Record<string, number>;
   onBackToPos: () => void;
-  onCompleteOrder: (method: PaymentMethod, cashReceived?: number) => Promise<Transaction>;
+  onOpenQrisSettings: () => void;
+  onRefreshQrisConfig: () => Promise<QrisConfig>;
+  onCompleteOrder: (
+    method: PaymentMethod,
+    options?: {
+      cashReceived?: number;
+      clientRequestId?: string;
+      qrisConfirmed?: boolean;
+    }
+  ) => Promise<Transaction>;
   onFinishAndNewTransaction: (toastMessage: string) => void;
 }
 
 export function PembayaranScreen({
   store,
+  qrisConfig,
   products,
   cart,
   onBackToPos,
+  onOpenQrisSettings,
+  onRefreshQrisConfig,
   onCompleteOrder,
   onFinishAndNewTransaction,
 }: PembayaranScreenProps) {
@@ -49,7 +75,47 @@ export function PembayaranScreen({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // State khusus alur QRIS statis yang aman
+  const [qrisVerified, setQrisVerified] = useState(false);
+  const [showZoomQris, setShowZoomQris] = useState(false);
+  const [showConfirmQrisModal, setShowConfirmQrisModal] = useState(false);
+  const [qrisImgFailed, setQrisImgFailed] = useState(false);
+  const [isLoadingQris, setIsLoadingQris] = useState(false);
+
+  // Idempotency key unik per sesi pesanan untuk mencegah transaksi tercatat dua kali
+  const clientRequestIdRef = useRef<string>(createClientRequestId());
+  const cartSignature = useMemo(
+    () =>
+      orderItems
+        .map((i) => `${i.product.id}:${i.qty}:${i.product.price}`)
+        .join('|'),
+    [orderItems]
+  );
+  useEffect(() => {
+    clientRequestIdRef.current = createClientRequestId();
+  }, [cartSignature]);
+
+  useEffect(() => {
+    setQrisImgFailed(false);
+    setQrisVerified(false);
+  }, [qrisConfig?.imageUrl]);
+
+  useEffect(() => {
+    if (method === 'qris') {
+      setIsLoadingQris(true);
+      onRefreshQrisConfig()
+        .catch(() => {
+          // Gunakan state terakhir bila server sementara sibuk
+        })
+        .finally(() => {
+          setIsLoadingQris(false);
+        });
+    }
+  }, [method, onRefreshQrisConfig]);
+
   const changeAmount = Math.max(0, cashReceived - totalBill);
+  const isQrisReady = Boolean(qrisConfig?.configured && qrisConfig.imageUrl && !qrisImgFailed);
+  const merchantDisplayName = qrisConfig?.merchantName || store.name;
 
   const quickDenominations = useMemo(() => {
     const chips: Array<{ label: string; amount: number }> = [
@@ -76,24 +142,56 @@ export function PembayaranScreen({
     setCashReceived(parsed);
   };
 
-  const handleComplete = async () => {
+  const executeOrderSubmission = async () => {
     if (totalItems === 0 || isSubmitting) return;
     setSubmitError(null);
-    if (method === 'tunai' && cashReceived < totalBill) {
-      setCashError(`Uang diterima kurang ${formatRupiah(totalBill - cashReceived)}`);
-      return;
-    }
     setIsSubmitting(true);
     try {
-      const tx = await onCompleteOrder(method, method === 'tunai' ? cashReceived : undefined);
+      const tx = await onCompleteOrder(method, {
+        cashReceived: method === 'tunai' ? cashReceived : undefined,
+        clientRequestId: clientRequestIdRef.current,
+        qrisConfirmed: method === 'qris' ? true : undefined,
+      });
+      setShowConfirmQrisModal(false);
+      setShowZoomQris(false);
       setCompletedTx(tx);
     } catch (err) {
+      setShowConfirmQrisModal(false);
       setSubmitError(
         err instanceof Error ? err.message : 'Gagal menyimpan transaksi ke server.'
       );
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleCompleteClick = async () => {
+    if (totalItems === 0 || isSubmitting) return;
+    setSubmitError(null);
+
+    if (method === 'tunai') {
+      if (cashReceived < totalBill) {
+        setCashError(`Uang diterima kurang ${formatRupiah(totalBill - cashReceived)}`);
+        return;
+      }
+      await executeOrderSubmission();
+      return;
+    }
+
+    // Alur QRIS statis: tidak boleh langsung berhasil tanpa QRIS & konfirmasi manual kasir
+    if (!isQrisReady) {
+      setSubmitError(
+        'QRIS merchant belum dikonfigurasi. Unggah gambar QRIS terlebih dahulu atau pilih metode Tunai.'
+      );
+      return;
+    }
+    if (!qrisVerified) {
+      setSubmitError(
+        'Centang konfirmasi verifikasi pembayaran QRIS setelah dana masuk terlebih dahulu.'
+      );
+      return;
+    }
+    setShowConfirmQrisModal(true);
   };
 
   const handlePrintReceipt = () => {
@@ -111,6 +209,11 @@ export function PembayaranScreen({
       `Transaksi ${formatRupiah(completedTx.total)} tersimpan`
     );
   };
+
+  const isCtaDisabled =
+    totalItems === 0 ||
+    isSubmitting ||
+    (method === 'qris' && (!isQrisReady || !qrisVerified || isLoadingQris));
 
   return (
     <div className="min-h-screen bg-background text-on-background flex flex-col">
@@ -130,7 +233,7 @@ export function PembayaranScreen({
       </header>
 
       {/* Main Checkout Canvas */}
-      <main className="flex-1 w-full max-w-md md:max-w-3xl mx-auto px-4 md:px-6 pt-5 pb-28 no-print">
+      <main className="flex-1 w-full max-w-md md:max-w-3xl mx-auto px-4 md:px-6 pt-5 pb-32 no-print">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
           {/* Order Summary Card */}
           <section className="md:col-span-5 bg-surface-container-lowest rounded-xl border border-outline-variant p-4 shadow-xs">
@@ -164,7 +267,7 @@ export function PembayaranScreen({
             </div>
           </section>
 
-          {/* Payment Method + Denomination Section */}
+          {/* Payment Method + Detail Section */}
           <div className="md:col-span-7 space-y-5">
             <section className="space-y-3">
               <h2 className="text-[18px] font-semibold text-on-surface">Metode Pembayaran</h2>
@@ -176,6 +279,7 @@ export function PembayaranScreen({
                   onClick={() => {
                     setMethod('tunai');
                     setCashError(null);
+                    setSubmitError(null);
                   }}
                   className={`relative flex flex-col items-start p-4 rounded-xl text-left transition-all duration-150 active:scale-95 min-h-[104px] ${
                     method === 'tunai'
@@ -206,6 +310,7 @@ export function PembayaranScreen({
                   onClick={() => {
                     setMethod('qris');
                     setCashError(null);
+                    setSubmitError(null);
                   }}
                   className={`relative flex flex-col items-start p-4 rounded-xl text-left transition-all duration-150 active:scale-95 min-h-[104px] ${
                     method === 'qris'
@@ -224,7 +329,9 @@ export function PembayaranScreen({
                     )}
                   </div>
                   <span className="text-[15px] font-semibold text-on-surface">QRIS</span>
-                  <span className="text-[12px] text-on-surface-variant mt-0.5">Scan kode QR</span>
+                  <span className="text-[12px] text-on-surface-variant mt-0.5">
+                    Scan QRIS resmi
+                  </span>
                 </button>
               </div>
             </section>
@@ -291,52 +398,165 @@ export function PembayaranScreen({
                   </span>
                 </div>
               </section>
+            ) : isLoadingQris ? (
+              <section
+                id="qris-section"
+                className="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 text-center space-y-2"
+              >
+                <Loader2 className="w-7 h-7 text-primary animate-spin mx-auto" />
+                <p className="text-[13px] font-medium text-on-surface-variant">
+                  Memuat QRIS merchant...
+                </p>
+              </section>
+            ) : !isQrisReady ? (
+              <section
+                id="qris-section"
+                className="bg-surface-container-lowest border border-secondary-fixed-dim rounded-xl p-5 space-y-4"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-[16px] font-bold text-on-surface">
+                      {qrisImgFailed
+                        ? 'Gambar QRIS Gagal Dimuat'
+                        : 'QRIS Belum Dikonfigurasi'}
+                    </h3>
+                    <p className="text-[13px] text-on-surface-variant leading-relaxed">
+                      {qrisImgFailed
+                        ? 'File gambar QRIS merchant tidak dapat diakses dari server. Unggah ulang gambar QRIS resmi Anda melalui pengaturan.'
+                        : 'Untuk keamanan dan keabsahan transaksi, LokaKasir tidak menampilkan kode QR palsu. Silakan unggah gambar QRIS resmi milik toko terlebih dahulu.'}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onOpenQrisSettings}
+                    className="h-11 px-4 rounded-xl bg-primary-container text-on-primary text-[14px] font-semibold flex items-center justify-center gap-2 hover:bg-primary active:scale-95 transition-all"
+                  >
+                    <Settings className="w-4 h-4" />
+                    <span>Unggah QRIS Sekarang</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMethod('tunai');
+                      setSubmitError(null);
+                    }}
+                    className="h-11 px-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-[14px] font-semibold hover:bg-surface-container-low active:scale-95 transition-all"
+                  >
+                    Gunakan Tunai
+                  </button>
+                </div>
+              </section>
             ) : (
               <section
                 id="qris-section"
-                className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 text-center space-y-3"
+                className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 space-y-4"
               >
-                <div className="w-40 h-40 mx-auto bg-surface-container-lowest rounded-xl border border-outline-variant p-3 flex items-center justify-center">
-                  {/* Crisp Deterministic QRIS Vector Pattern */}
-                  <svg
-                    viewBox="0 0 100 100"
-                    className="w-full h-full text-on-surface"
-                    role="img"
-                    aria-label="Kode QRIS LokaKasir"
+                {/* Header info toko & mode */}
+                <div className="flex items-start justify-between gap-2 pb-3 border-b border-outline-variant/60">
+                  <div className="min-w-0">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-fixed/60 text-primary text-[11px] font-semibold mb-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>QRIS Statis • Verifikasi Manual</span>
+                    </div>
+                    <h3 className="text-[16px] font-bold text-on-surface truncate">
+                      {merchantDisplayName}
+                    </h3>
+                    {qrisConfig?.nmid && (
+                      <p className="text-[11px] text-on-surface-variant tabular-nums">
+                        NMID: {qrisConfig.nmid}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenQrisSettings}
+                    title="Ubah pengaturan QRIS"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant text-[12px] font-semibold text-on-surface-variant hover:text-primary hover:border-primary/40 active:scale-95 transition-all shrink-0"
                   >
-                    <rect x="6" y="6" width="26" height="26" rx="3" fill="none" stroke="currentColor" strokeWidth="5" />
-                    <rect x="14" y="14" width="10" height="10" fill="currentColor" />
-                    <rect x="68" y="6" width="26" height="26" rx="3" fill="none" stroke="currentColor" strokeWidth="5" />
-                    <rect x="76" y="14" width="10" height="10" fill="currentColor" />
-                    <rect x="6" y="68" width="26" height="26" rx="3" fill="none" stroke="currentColor" strokeWidth="5" />
-                    <rect x="14" y="76" width="10" height="10" fill="currentColor" />
-                    <rect x="42" y="10" width="8" height="8" fill="currentColor" />
-                    <rect x="54" y="14" width="6" height="12" fill="currentColor" />
-                    <rect x="40" y="26" width="12" height="6" fill="currentColor" />
-                    <rect x="10" y="42" width="14" height="6" fill="currentColor" />
-                    <rect x="30" y="40" width="8" height="14" fill="currentColor" />
-                    <rect x="44" y="44" width="12" height="12" rx="2" fill="#0f766e" />
-                    <rect x="62" y="40" width="10" height="8" fill="currentColor" />
-                    <rect x="78" y="42" width="14" height="10" fill="currentColor" />
-                    <rect x="42" y="62" width="12" height="8" fill="currentColor" />
-                    <rect x="60" y="58" width="8" height="14" fill="currentColor" />
-                    <rect x="74" y="62" width="16" height="8" fill="currentColor" />
-                    <rect x="42" y="78" width="8" height="14" fill="currentColor" />
-                    <rect x="56" y="80" width="14" height="12" fill="currentColor" />
-                    <rect x="76" y="78" width="16" height="14" fill="currentColor" />
-                  </svg>
+                    <Settings className="w-3.5 h-3.5" />
+                    <span>Atur</span>
+                  </button>
                 </div>
-                <div>
-                  <p className="text-[15px] font-semibold text-on-surface">
-                    Scan QRIS {store.name}
+
+                {/* Total tagihan menonjol */}
+                <div className="bg-primary-fixed/25 border border-primary-fixed-dim/80 rounded-xl px-4 py-3 text-center">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+                    Total yang Harus Dibayar
                   </p>
-                  <p className="text-[12px] text-on-surface-variant mt-0.5">
-                    Minta pelanggan memindai kode di atas sebesar{' '}
-                    <span className="font-semibold text-on-surface tabular-nums">
+                  <p className="text-[26px] leading-tight font-bold text-on-surface tabular-nums mt-0.5">
+                    {formatRupiah(totalBill)}
+                  </p>
+                </div>
+
+                {/* Gambar QRIS Merchant Asli */}
+                <div className="space-y-2.5 text-center">
+                  <div className="bg-white rounded-xl border border-outline-variant p-3 inline-flex items-center justify-center max-w-full shadow-xs">
+                    <img
+                      src={qrisConfig?.imageUrl ?? ''}
+                      alt={`QRIS ${merchantDisplayName}`}
+                      onError={() => setQrisImgFailed(true)}
+                      className="w-56 sm:w-64 max-h-72 object-contain mx-auto select-none"
+                    />
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowZoomQris(true)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface text-[13px] font-semibold hover:bg-surface-container active:scale-95 transition-all"
+                    >
+                      <Maximize2 className="w-4 h-4 text-primary" />
+                      <span>Perbesar QRIS</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Instruksi pelanggan & kasir */}
+                <div className="bg-surface-container-low/80 border border-outline-variant/60 rounded-xl p-3.5 space-y-1.5 text-[12px] text-on-surface-variant">
+                  <p className="font-semibold text-on-surface">Petunjuk Pembayaran:</p>
+                  <ol className="list-decimal list-inside space-y-1 leading-relaxed">
+                    <li>
+                      Minta pelanggan memindai QRIS di atas melalui aplikasi e-wallet atau
+                      mobile banking.
+                    </li>
+                    <li>
+                      Pastikan pelanggan menyelesaikan pembayaran sebesar{' '}
+                      <strong className="text-on-surface tabular-nums">
+                        {formatRupiah(totalBill)}
+                      </strong>
+                      .
+                    </li>
+                    <li>
+                      Periksa notifikasi dana masuk di aplikasi merchant atau bukti pembayaran
+                      yang valid sebelum melakukan konfirmasi.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Kotak centang konfirmasi manual kasir */}
+                <label className="flex items-start gap-3 p-3.5 rounded-xl border border-primary/30 bg-primary-fixed/15 cursor-pointer select-none">
+                  <input
+                    id="qris-confirm-checkbox"
+                    type="checkbox"
+                    checked={qrisVerified}
+                    onChange={(e) => {
+                      setQrisVerified(e.target.checked);
+                      setSubmitError(null);
+                    }}
+                    className="mt-0.5 w-5 h-5 rounded accent-primary-container shrink-0 cursor-pointer"
+                  />
+                  <span className="text-[13px] text-on-surface leading-snug">
+                    Saya sudah memeriksa dan memverifikasi bahwa pembayaran QRIS sebesar{' '}
+                    <strong className="tabular-nums text-primary">
                       {formatRupiah(totalBill)}
-                    </span>
-                  </p>
-                </div>
+                    </strong>{' '}
+                    telah berhasil masuk.
+                  </span>
+                </label>
               </section>
             )}
           </div>
@@ -351,15 +571,148 @@ export function PembayaranScreen({
           )}
           <button
             type="button"
-            disabled={totalItems === 0 || isSubmitting}
-            onClick={handleComplete}
-            className="w-full min-h-[48px] h-12 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-primary active:scale-[0.98] disabled:opacity-40 transition-all duration-150 shadow-xs"
+            disabled={isCtaDisabled}
+            onClick={handleCompleteClick}
+            className="w-full min-h-[48px] h-12 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-primary active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 shadow-xs"
           >
-            <span>{isSubmitting ? 'Menyimpan Transaksi...' : 'Selesaikan Transaksi'}</span>
-            <Check className="w-5 h-5" />
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>Menyimpan Transaksi...</span>
+              </>
+            ) : method === 'qris' ? (
+              <>
+                <span>Konfirmasi Pembayaran QRIS</span>
+                <Check className="w-5 h-5" />
+              </>
+            ) : (
+              <>
+                <span>Selesaikan Transaksi</span>
+                <Check className="w-5 h-5" />
+              </>
+            )}
           </button>
         </div>
       </div>
+
+      {/* Modal Perbesar QRIS */}
+      {showZoomQris && isQrisReady && (
+        <div
+          className="fixed inset-0 z-50 bg-on-surface/80 backdrop-blur-sm flex items-center justify-center p-4 no-print"
+          onClick={() => setShowZoomQris(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="QRIS Diperbesar"
+            className="bg-surface-container-lowest w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2 text-left">
+              <div className="min-w-0">
+                <h3 className="text-[18px] font-bold text-on-surface truncate">
+                  {merchantDisplayName}
+                </h3>
+                <p className="text-[12px] text-on-surface-variant">
+                  Arahkan kamera pelanggan ke kode QRIS
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup tampilan besar QRIS"
+                onClick={() => setShowZoomQris(false)}
+                className="w-10 h-10 -mr-1 -mt-1 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="bg-primary-fixed/30 border border-primary-fixed-dim rounded-xl py-2.5 px-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+                Total Tagihan
+              </p>
+              <p className="text-[28px] font-bold text-on-surface tabular-nums">
+                {formatRupiah(totalBill)}
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-outline-variant p-4 flex items-center justify-center">
+              <img
+                src={qrisConfig?.imageUrl ?? ''}
+                alt={`QRIS ${merchantDisplayName} diperbesar`}
+                className="w-full max-w-[320px] max-h-[55vh] object-contain mx-auto"
+              />
+            </div>
+
+            {qrisConfig?.nmid && (
+              <p className="text-[12px] text-on-surface-variant tabular-nums">
+                NMID: {qrisConfig.nmid}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowZoomQris(false)}
+              className="w-full h-11 rounded-xl bg-primary-container text-on-primary text-[14px] font-semibold hover:bg-primary active:scale-95 transition-all"
+            >
+              Selesai Memindai
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Akhir Pembayaran QRIS */}
+      {showConfirmQrisModal && (
+        <div
+          className="fixed inset-0 z-50 bg-on-surface/60 backdrop-blur-[2px] flex items-center justify-center p-4 no-print"
+          onClick={() => !isSubmitting && setShowConfirmQrisModal(false)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirm-qris-title"
+            className="bg-surface-container-lowest w-full max-w-sm rounded-2xl shadow-2xl border border-outline-variant p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-11 h-11 rounded-xl bg-primary-fixed/60 text-primary flex items-center justify-center">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 id="confirm-qris-title" className="text-[18px] font-bold text-on-surface">
+                Konfirmasi Pembayaran QRIS?
+              </h3>
+              <p className="text-[13px] text-on-surface-variant leading-relaxed">
+                Pastikan pembayaran sebesar{' '}
+                <strong className="text-on-surface tabular-nums">
+                  {formatRupiah(totalBill)}
+                </strong>{' '}
+                sudah benar-benar masuk ke rekening merchant{' '}
+                <strong className="text-on-surface">{merchantDisplayName}</strong>. Setelah
+                dikonfirmasi, transaksi akan dicatat dan stok produk dikurangi otomatis.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setShowConfirmQrisModal(false)}
+                className="h-11 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-[14px] font-semibold hover:bg-surface-container"
+              >
+                Periksa Lagi
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={executeOrderSubmission}
+                className="h-11 rounded-xl bg-primary-container text-on-primary text-[14px] font-semibold flex items-center justify-center gap-1.5 hover:bg-primary disabled:opacity-60"
+              >
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{isSubmitting ? 'Menyimpan...' : 'Ya, Sudah Masuk'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Struk Sukses (Success Receipt Modal) */}
       {completedTx && (
@@ -394,15 +747,22 @@ export function PembayaranScreen({
                   {completedTx.method === 'tunai' ? 'Tunai' : 'QRIS'}
                 </span>
               </div>
-              <div className="flex justify-between items-center text-[14px] pt-2 border-t border-outline-variant/60">
-                <span className="text-on-surface-variant">Kembalian</span>
-                <span
-                  id="receipt-change"
-                  className="text-[18px] font-bold text-primary tabular-nums"
-                >
-                  {formatRupiah(completedTx.change ?? 0)}
-                </span>
-              </div>
+              {completedTx.method === 'qris' ? (
+                <div className="flex justify-between items-center text-[14px] pt-2 border-t border-outline-variant/60">
+                  <span className="text-on-surface-variant">Status Verifikasi</span>
+                  <span className="font-semibold text-primary">Terverifikasi Manual</span>
+                </div>
+              ) : (
+                <div className="flex justify-between items-center text-[14px] pt-2 border-t border-outline-variant/60">
+                  <span className="text-on-surface-variant">Kembalian</span>
+                  <span
+                    id="receipt-change"
+                    className="text-[18px] font-bold text-primary tabular-nums"
+                  >
+                    {formatRupiah(completedTx.change ?? 0)}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3 no-print">

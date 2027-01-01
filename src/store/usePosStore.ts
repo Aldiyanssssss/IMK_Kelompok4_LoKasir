@@ -5,12 +5,15 @@ import {
   createProductApi,
   createTransactionApi,
   deleteProductPermanentlyApi,
+  deleteQrisConfigApi,
   fetchProductsApi,
+  fetchQrisConfigApi,
   fetchReportApi,
   fetchStoreApi,
   fetchTransactionsApi,
   loginApi,
   restoreProductApi,
+  saveQrisConfigApi,
   toggleProductAvailabilityApi,
   toggleStoreOpenApi,
   updateProductApi,
@@ -21,6 +24,7 @@ import {
   PaymentMethod,
   Product,
   ProductCategory,
+  QrisConfig,
   ReportSummary,
   StoreInfo,
   Transaction,
@@ -62,6 +66,7 @@ function reconcileCartWithProducts(
 
 export function usePosStore() {
   const [store, setStore] = useState<StoreInfo>(INITIAL_STORE);
+  const [qrisConfig, setQrisConfig] = useState<QrisConfig | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [todayReport, setTodayReport] = useState<ReportSummary | null>(null);
@@ -85,13 +90,17 @@ export function usePosStore() {
     setIsLoading(true);
     setApiError(null);
     try {
-      const [storeRes, productsRes, txRes, reportRes] = await Promise.all([
+      const [storeRes, productsRes, txRes, reportRes, qrisRes] = await Promise.all([
         fetchStoreApi(),
         fetchProductsApi(),
         fetchTransactionsApi(50),
         fetchReportApi('hari-ini'),
+        fetchQrisConfigApi().catch(() => null),
       ]);
       setStore(storeRes);
+      if (qrisRes) {
+        setQrisConfig(qrisRes);
+      }
       setProducts(productsRes.products);
       setAutoPurgedCount(productsRes.autoPurgedCount);
       setTransactions(txRes);
@@ -119,6 +128,27 @@ export function usePosStore() {
   const toggleStoreOpen = useCallback(async () => {
     const updated = await toggleStoreOpenApi();
     setStore(updated);
+    return updated;
+  }, []);
+
+  const refreshQrisConfig = useCallback(async () => {
+    const latest = await fetchQrisConfigApi();
+    setQrisConfig(latest);
+    return latest;
+  }, []);
+
+  const saveQrisConfig = useCallback(
+    async (payload: { file?: File; merchantName?: string; nmid?: string }) => {
+      const updated = await saveQrisConfigApi(payload);
+      setQrisConfig(updated);
+      return updated;
+    },
+    []
+  );
+
+  const deleteQrisConfig = useCallback(async () => {
+    const updated = await deleteQrisConfigApi();
+    setQrisConfig(updated);
     return updated;
   }, []);
 
@@ -272,7 +302,14 @@ export function usePosStore() {
   }, []);
 
   const completeOrder = useCallback(
-    async (method: PaymentMethod, cashReceived?: number): Promise<Transaction> => {
+    async (
+      method: PaymentMethod,
+      options?: {
+        cashReceived?: number;
+        clientRequestId?: string;
+        qrisConfirmed?: boolean;
+      }
+    ): Promise<Transaction> => {
       const items = Object.entries(stateRef.current.cart)
         .filter(([, qty]) => qty > 0)
         .map(([productId, qty]) => ({ productId, qty }));
@@ -283,12 +320,19 @@ export function usePosStore() {
 
       const res = await createTransactionApi({
         method,
-        cashReceived: method === 'tunai' ? cashReceived : undefined,
+        cashReceived: method === 'tunai' ? options?.cashReceived : undefined,
         items,
+        clientRequestId: options?.clientRequestId,
+        qrisConfirmed: method === 'qris' ? options?.qrisConfirmed : undefined,
       });
 
       setProducts(res.products);
-      setTransactions((prev) => [res.transaction, ...prev]);
+      setTransactions((prev) => {
+        if (prev.some((t) => t.id === res.transaction.id)) {
+          return prev;
+        }
+        return [res.transaction, ...prev];
+      });
 
       // Refresh today's SQL report so Beranda stays in sync
       try {
@@ -305,6 +349,7 @@ export function usePosStore() {
 
   return {
     store,
+    qrisConfig,
     products,
     transactions,
     todayReport,
@@ -313,6 +358,9 @@ export function usePosStore() {
     apiError,
     autoPurgedCount,
     refreshData,
+    refreshQrisConfig,
+    saveQrisConfig,
+    deleteQrisConfig,
     login,
     toggleStoreOpen,
     updateCartQty,

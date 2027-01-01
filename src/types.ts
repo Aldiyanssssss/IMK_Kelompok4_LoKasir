@@ -10,6 +10,12 @@ export type ProductCategory = 'Makanan' | 'Minuman' | 'Paket' | 'Snack' | 'Lainn
 
 export type PaymentMethod = 'tunai' | 'qris';
 
+export type PaymentMode = 'cash' | 'static_qris' | 'dynamic_qris';
+
+export type PaymentStatus = 'paid' | 'verified_manual';
+
+export type QrisMode = 'static' | 'dynamic';
+
 export type ReportPeriod = 'hari-ini' | '7-hari' | 'bulan-ini';
 
 export interface Product {
@@ -47,6 +53,8 @@ export interface Transaction {
   timeLabel: string;
   timestamp: number;
   method: PaymentMethod;
+  paymentMode?: PaymentMode | null;
+  paymentStatus?: PaymentStatus | null;
   total: number;
   cashReceived?: number;
   change?: number;
@@ -59,6 +67,18 @@ export interface StoreInfo {
   name: string;
   phone: string;
   isOpen: boolean;
+}
+
+export interface QrisConfig {
+  configured: boolean;
+  mode: QrisMode;
+  imageUrl: string | null;
+  imageName: string | null;
+  merchantName: string | null;
+  nmid: string | null;
+  uploadedAt: number | null;
+  dynamicGatewayEnabled: boolean;
+  paymentGatewayProvider: string | null;
 }
 
 export interface TopMenuItem {

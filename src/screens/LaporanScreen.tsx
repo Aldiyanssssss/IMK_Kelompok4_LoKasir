@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   Banknote,
   CheckCircle2,
   FileDown,
+  Loader2,
   ReceiptText,
   Share2,
   TrendingUp,
@@ -11,6 +13,12 @@ import { fetchReportApi } from '../api/client';
 import { formatRupiah } from '../data/seed';
 import { Product, ReportPeriod, ReportSummary, ScreenId, StoreInfo } from '../types';
 import { AppShell } from '../components/AppShell';
+import {
+  buildWhatsAppReportText,
+  generateReportPdf,
+  getReportPeriodLabel,
+  shareReportViaWhatsApp,
+} from '../utils/reportExport';
 
 interface LaporanScreenProps {
   store: StoreInfo;
@@ -30,8 +38,8 @@ const DEFAULT_REPORT: Record<ReportPeriod, ReportSummary> = {
     averagePerBuyer: 0,
     tunaiTotal: 0,
     qrisTotal: 0,
-    tunaiPct: 50,
-    qrisPct: 50,
+    tunaiPct: 0,
+    qrisPct: 0,
     trend: '0,0%',
     topMenus: [],
   },
@@ -43,8 +51,8 @@ const DEFAULT_REPORT: Record<ReportPeriod, ReportSummary> = {
     averagePerBuyer: 0,
     tunaiTotal: 0,
     qrisTotal: 0,
-    tunaiPct: 50,
-    qrisPct: 50,
+    tunaiPct: 0,
+    qrisPct: 0,
     trend: '0,0%',
     topMenus: [],
   },
@@ -56,8 +64,8 @@ const DEFAULT_REPORT: Record<ReportPeriod, ReportSummary> = {
     averagePerBuyer: 0,
     tunaiTotal: 0,
     qrisTotal: 0,
-    tunaiPct: 50,
-    qrisPct: 50,
+    tunaiPct: 0,
+    qrisPct: 0,
     trend: '0,0%',
     topMenus: [],
   },
@@ -74,12 +82,15 @@ export function LaporanScreen({
   const [period, setPeriod] = useState<ReportPeriod>('hari-ini');
   const [report, setReport] = useState<ReportSummary>(DEFAULT_REPORT['hari-ini']);
   const [isLoadingReport, setIsLoadingReport] = useState(true);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   const alertProducts = products.filter((p) => !p.archived && (!p.available || p.stock <= 5));
 
   useEffect(() => {
     let cancelled = false;
     setIsLoadingReport(true);
+    setReportError(null);
     fetchReportApi(period)
       .then((data) => {
         if (!cancelled) {
@@ -88,10 +99,11 @@ export function LaporanScreen({
       })
       .catch((err) => {
         if (!cancelled) {
+          const msg =
+            err instanceof Error ? err.message : 'Gagal memuat laporan dari server.';
           setReport(DEFAULT_REPORT[period]);
-          onShowToast(
-            err instanceof Error ? err.message : 'Gagal memuat laporan dari server.'
-          );
+          setReportError(msg);
+          onShowToast(msg);
         }
       })
       .finally(() => {
@@ -105,56 +117,40 @@ export function LaporanScreen({
     };
   }, [period, transactionCount, onShowToast]);
 
-  const topThreeMenus = report.topMenus;
+  const topThreeMenus = report.topMenus.slice(0, 3);
 
-  const handleDownloadReport = () => {
-    const textContent = [
-      `REKAP PENJUALAN ${store.name.toUpperCase()}`,
-      `Periode: ${report.subtitle}`,
-      `Total Penjualan: ${formatRupiah(report.totalSales)}`,
-      `Total Transaksi: ${report.totalTransactions} struk`,
-      `Rata-rata Pembelian: ${formatRupiah(report.averagePerBuyer)}`,
-      `Tunai: ${formatRupiah(report.tunaiTotal)} (${report.tunaiPct}%)`,
-      `QRIS: ${formatRupiah(report.qrisTotal)} (${report.qrisPct}%)`,
-      '',
-      'Menu Terlaris:',
-      ...topThreeMenus.map(
-        (m, idx) => `#${idx + 1} ${m.name} — ${m.sold} terjual (${formatRupiah(m.revenue)})`
-      ),
-    ].join('\n');
-
+  const handleDownloadPdf = async () => {
+    if (isLoadingReport || isExportingPdf || reportError) return;
+    setIsExportingPdf(true);
     try {
-      const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Rekap-LokaKasir-${period}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      // Fallback safely
+      const filename = generateReportPdf(store, report, new Date());
+      onShowToast(`Laporan PDF berhasil diunduh (${filename})`);
+    } catch (err) {
+      onShowToast(
+        err instanceof Error ? err.message : 'Gagal membuat file PDF laporan.'
+      );
+    } finally {
+      setIsExportingPdf(false);
     }
-    onShowToast('Rekap laporan (.txt) berhasil diunduh');
   };
 
   const handleShareWhatsApp = async () => {
-    const summary = [
-      `*Laporan ${store.name}* (${report.subtitle})`,
-      `Total Omzet: ${formatRupiah(report.totalSales)}`,
-      `Transaksi: ${report.totalTransactions} struk`,
-      `Tunai: ${formatRupiah(report.tunaiTotal)} (${report.tunaiPct}%)`,
-      `QRIS: ${formatRupiah(report.qrisTotal)} (${report.qrisPct}%)`,
-    ].join('\n');
-
-    window.open(`https://wa.me/?text=${encodeURIComponent(summary)}`, '_blank', 'noopener,noreferrer');
+    if (isLoadingReport || reportError) return;
+    const message = buildWhatsAppReportText(store, report, new Date());
+    const periodLabel = getReportPeriodLabel(report.period);
     try {
-      await navigator.clipboard.writeText(summary);
+      const result = await shareReportViaWhatsApp(
+        message,
+        `Laporan Penjualan ${store.name} (${periodLabel})`
+      );
+      if (result === 'shared') {
+        onShowToast('Laporan berhasil dibuka di menu berbagi');
+      } else if (result === 'whatsapp') {
+        onShowToast('Membuka WhatsApp untuk membagikan laporan');
+      }
     } catch {
-      // Clipboard optional in sandbox
+      onShowToast('Gagal membuka fitur berbagi WhatsApp');
     }
-    onShowToast('Membuka WhatsApp untuk membagikan laporan');
   };
 
   return (
@@ -186,6 +182,14 @@ export function LaporanScreen({
             </span>
           </div>
         </section>
+
+        {/* Error Banner when report fails to load */}
+        {reportError && (
+          <div className="bg-error-container/70 border border-error/30 text-on-error-container rounded-xl px-4 py-3 text-[13px] flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0 text-error" />
+            <span>{reportError} — pastikan server backend dan database MySQL aktif.</span>
+          </div>
+        )}
 
         {/* Segmented Date Tabs */}
         <section
@@ -416,16 +420,22 @@ export function LaporanScreen({
         >
           <button
             type="button"
-            onClick={handleDownloadReport}
-            className="h-12 min-h-[48px] px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-surface-container active:scale-95 transition-all duration-150"
+            disabled={isLoadingReport || isExportingPdf || Boolean(reportError)}
+            onClick={handleDownloadPdf}
+            className="h-12 min-h-[48px] px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-surface-container active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150"
           >
-            <FileDown className="w-5 h-5 text-primary" />
-            <span>Unduh Rekap (.txt)</span>
+            {isExportingPdf ? (
+              <Loader2 className="w-5 h-5 text-primary animate-spin" />
+            ) : (
+              <FileDown className="w-5 h-5 text-primary" />
+            )}
+            <span>{isExportingPdf ? 'Menyiapkan PDF...' : 'Unduh PDF'}</span>
           </button>
           <button
             type="button"
+            disabled={isLoadingReport || Boolean(reportError)}
             onClick={handleShareWhatsApp}
-            className="h-12 min-h-[48px] px-4 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 shadow-xs hover:bg-primary active:scale-95 transition-all duration-150"
+            className="h-12 min-h-[48px] px-4 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 shadow-xs hover:bg-primary active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150"
           >
             <Share2 className="w-5 h-5" />
             <span>Bagikan ke WhatsApp</span>
