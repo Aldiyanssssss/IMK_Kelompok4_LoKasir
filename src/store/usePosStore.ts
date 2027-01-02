@@ -11,9 +11,11 @@ import {
   fetchReportApi,
   fetchStoreApi,
   fetchTransactionsApi,
+  getActiveStoreId,
   loginApi,
   restoreProductApi,
   saveQrisConfigApi,
+  setActiveStoreId,
   toggleProductAvailabilityApi,
   toggleStoreOpenApi,
   updateProductApi,
@@ -30,12 +32,16 @@ import {
   Transaction,
 } from '../types';
 
-const CART_STORAGE_KEY = 'lokakasir_pos_cart_v1';
+const CART_STORAGE_PREFIX = 'lokakasir_pos_cart_v1';
 export const ARCHIVE_RETENTION_DAYS = 90;
 
-function loadSavedCart(): Record<string, number> {
+function getCartStorageKey(storeId: string | null | undefined): string {
+  return `${CART_STORAGE_PREFIX}:${storeId || 'default'}`;
+}
+
+function loadSavedCart(storeId?: string | null): Record<string, number> {
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const raw = localStorage.getItem(getCartStorageKey(storeId));
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
@@ -70,7 +76,9 @@ export function usePosStore() {
   const [products, setProducts] = useState<Product[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [todayReport, setTodayReport] = useState<ReportSummary | null>(null);
-  const [cart, setCart] = useState<Record<string, number>>(loadSavedCart);
+  const [cart, setCart] = useState<Record<string, number>>(() =>
+    loadSavedCart(getActiveStoreId())
+  );
   const [autoPurgedCount, setAutoPurgedCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -79,12 +87,14 @@ export function usePosStore() {
   stateRef.current = { products, cart };
 
   useEffect(() => {
+    const storeId = store.id ?? getActiveStoreId();
+    if (!storeId) return;
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      localStorage.setItem(getCartStorageKey(storeId), JSON.stringify(cart));
     } catch {
       // Ignore storage quota issues
     }
-  }, [cart]);
+  }, [cart, store.id]);
 
   const refreshData = useCallback(async () => {
     setIsLoading(true);
@@ -118,12 +128,33 @@ export function usePosStore() {
   const login = useCallback(
     async (phone: string, pin: string): Promise<StoreInfo> => {
       const storeData = await loginApi(phone, pin);
+      const nextStoreId = storeData.id ?? null;
+      setActiveStoreId(nextStoreId);
       setStore(storeData);
+      setQrisConfig(null);
+      setProducts([]);
+      setTransactions([]);
+      setTodayReport(null);
+      setAutoPurgedCount(0);
+      setApiError(null);
+      setCart(loadSavedCart(nextStoreId));
       await refreshData();
       return storeData;
     },
     [refreshData]
   );
+
+  const logoutSession = useCallback(() => {
+    setActiveStoreId(null);
+    setStore(INITIAL_STORE);
+    setQrisConfig(null);
+    setProducts([]);
+    setTransactions([]);
+    setTodayReport(null);
+    setCart({});
+    setAutoPurgedCount(0);
+    setApiError(null);
+  }, []);
 
   const toggleStoreOpen = useCallback(async () => {
     const updated = await toggleStoreOpenApi();
@@ -362,6 +393,7 @@ export function usePosStore() {
     saveQrisConfig,
     deleteQrisConfig,
     login,
+    logoutSession,
     toggleStoreOpen,
     updateCartQty,
     clearCart,

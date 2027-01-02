@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, RefreshCw } from 'lucide-react';
+import { getActiveStoreId } from './api/client';
 import { usePosStore } from './store/usePosStore';
 import { ScreenId } from './types';
 import { LoginScreen } from './screens/LoginScreen';
@@ -15,7 +16,9 @@ const AUTH_SESSION_KEY = 'lokakasir_authenticated_v1';
 
 function getInitialAuth(): boolean {
   try {
-    return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+    return (
+      sessionStorage.getItem(AUTH_SESSION_KEY) === '1' && Boolean(getActiveStoreId())
+    );
   } catch {
     return false;
   }
@@ -37,6 +40,7 @@ export default function App() {
     saveQrisConfig,
     deleteQrisConfig,
     login,
+    logoutSession,
     toggleStoreOpen,
     updateCartQty,
     clearCart,
@@ -110,6 +114,7 @@ export default function App() {
     } catch {
       // Ignore sessionStorage restrictions
     }
+    logoutSession();
     setIsAuthenticated(false);
     navigate('login');
   };
@@ -139,9 +144,7 @@ export default function App() {
         </div>
       )}
 
-      {currentScreen === 'login' && (
-        <LoginScreen initialPhone={store.phone} onLogin={handleLogin} />
-      )}
+      {currentScreen === 'login' && <LoginScreen onLogin={handleLogin} />}
 
       {currentScreen === 'beranda' && (
         <BerandaScreen

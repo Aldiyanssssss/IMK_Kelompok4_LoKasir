@@ -10,6 +10,55 @@ import {
 } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '';
+const STORE_ID_STORAGE_KEY = 'lokakasir_store_id_v1';
+
+function readStoredStoreId(): string | null {
+  try {
+    const value = sessionStorage.getItem(STORE_ID_STORAGE_KEY);
+    return value && value.trim() ? value.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+let activeStoreId: string | null = readStoredStoreId();
+
+export function getActiveStoreId(): string | null {
+  if (!activeStoreId) {
+    activeStoreId = readStoredStoreId();
+  }
+  return activeStoreId;
+}
+
+export function setActiveStoreId(storeId: string | null): void {
+  const normalized = storeId && storeId.trim() ? storeId.trim() : null;
+  activeStoreId = normalized;
+  try {
+    if (normalized) {
+      sessionStorage.setItem(STORE_ID_STORAGE_KEY, normalized);
+    } else {
+      sessionStorage.removeItem(STORE_ID_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+}
+
+function withStoreQuery(path: string): string {
+  if (
+    path.startsWith('/api/auth/login') ||
+    path.startsWith('/api/health') ||
+    path.startsWith('/api/upload')
+  ) {
+    return path;
+  }
+  const storeId = getActiveStoreId();
+  if (!storeId) {
+    return path;
+  }
+  const separator = path.includes('?') ? '&' : '?';
+  return `${path}${separator}store_id=${encodeURIComponent(storeId)}`;
+}
 
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData = init?.body instanceof FormData;
@@ -18,7 +67,7 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(`${API_BASE}${withStoreQuery(path)}`, {
     ...init,
     headers,
   });

@@ -113,16 +113,20 @@ export function BerandaScreen({
               <div className="text-[28px] md:text-[34px] leading-tight font-bold tabular-nums tracking-tight mb-4">
                 {formatRupiah(todayTotal)}
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-on-primary/10 rounded-lg px-3 py-2.5 flex items-center justify-between gap-2">
-                  <span className="text-[12px] text-on-primary-container">Tunai</span>
-                  <span className="text-[13px] font-semibold text-on-primary tabular-nums">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <div className="bg-on-primary/10 rounded-lg px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 min-w-0">
+                  <span className="text-[11px] sm:text-[12px] text-on-primary-container shrink-0">
+                    Tunai
+                  </span>
+                  <span className="text-[12px] sm:text-[13px] font-semibold text-on-primary tabular-nums truncate">
                     {formatRupiah(todayTunai)}
                   </span>
                 </div>
-                <div className="bg-on-primary/10 rounded-lg px-3 py-2.5 flex items-center justify-between gap-2">
-                  <span className="text-[12px] text-on-primary-container">QRIS</span>
-                  <span className="text-[13px] font-semibold text-on-primary tabular-nums">
+                <div className="bg-on-primary/10 rounded-lg px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 min-w-0">
+                  <span className="text-[11px] sm:text-[12px] text-on-primary-container shrink-0">
+                    QRIS
+                  </span>
+                  <span className="text-[12px] sm:text-[13px] font-semibold text-on-primary tabular-nums truncate">
                     {formatRupiah(todayQris)}
                   </span>
                 </div>

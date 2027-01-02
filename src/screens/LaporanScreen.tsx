@@ -115,7 +115,7 @@ export function LaporanScreen({
     return () => {
       cancelled = true;
     };
-  }, [period, transactionCount, onShowToast]);
+  }, [period, transactionCount, store.id, onShowToast]);
 
   const topThreeMenus = report.topMenus.slice(0, 3);
 

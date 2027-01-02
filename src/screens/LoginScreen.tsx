@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Delete, HelpCircle, Smartphone, Store, X } from 'lucide-react';
+import { ArrowRight, Delete, HelpCircle, Smartphone, Store } from 'lucide-react';
 
-const DEFAULT_PIN = '123456';
+// Placeholder nomor WhatsApp Admin (format kode negara tanpa '+' atau spasi, contoh: 6281234567890).
+// Bisa diubah langsung di sini atau melalui variabel environment VITE_ADMIN_WHATSAPP.
+const ADMIN_WHATSAPP_NUMBER = (
+  (import.meta.env.VITE_ADMIN_WHATSAPP as string | undefined) || '6281200000000'
+).replace(/\D/g, '');
 
 interface LoginScreenProps {
-  initialPhone: string;
   onLogin: (phone: string, pin: string) => Promise<void>;
 }
 
-export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
+export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showHelp, setShowHelp] = useState(false);
 
   const maxLen = 6;
 
@@ -84,44 +86,47 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-on-background flex items-center justify-center px-4 py-6">
-      <main className="w-full max-w-md md:max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 items-center">
+    <div className="min-h-screen bg-background text-on-background flex items-center justify-center px-3.5 sm:px-4 py-3 sm:py-4 md:py-6">
+      <main className="w-full max-w-md md:max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 md:gap-10 items-center">
         {/* Branded Welcome Header / Desktop Left Showcase */}
-        <div className="md:col-span-5 flex flex-col items-center md:items-start text-center md:text-left space-y-4">
-          <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl bg-primary-fixed flex items-center justify-center border border-primary-fixed-dim shadow-xs">
-            <Store className="w-7 h-7 md:w-8 md:h-8 text-primary" />
+        <div className="md:col-span-5 flex flex-row md:flex-col items-center md:items-start text-left gap-3 md:gap-0 md:space-y-4">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 shrink-0 rounded-xl bg-primary-fixed flex items-center justify-center border border-primary-fixed-dim shadow-xs">
+            <Store className="w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8 text-primary" />
           </div>
-          <div className="space-y-1.5">
-            <h1 className="text-[26px] md:text-[34px] leading-tight font-bold tracking-tight text-on-surface">
+          <div className="min-w-0 space-y-0.5 md:space-y-1.5">
+            <h1 className="text-[20px] sm:text-[22px] md:text-[34px] leading-tight font-bold tracking-tight text-on-surface">
               LokaKasir
             </h1>
-            <p className="text-[14px] md:text-[16px] text-on-surface-variant leading-relaxed max-w-sm">
-              Kasir Ringan untuk UMKM — catat pesanan cepat, pantau stok dapur, dan rekap omzet harian dalam satu layar.
+            <p className="text-[12px] sm:text-[13px] md:text-[16px] text-on-surface-variant leading-snug md:leading-relaxed max-w-sm">
+              <span className="md:hidden">Kasir Ringan untuk UMKM</span>
+              <span className="hidden md:inline">
+                Kasir Ringan untuk UMKM — catat pesanan cepat, pantau stok dapur, dan rekap omzet harian dalam satu layar.
+              </span>
             </p>
           </div>
 
           {/* Desktop-only Store Summary Strip */}
           <div className="hidden md:grid grid-cols-1 gap-3 w-full pt-2">
             <div className="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-4">
-              <p className="text-[12px] font-semibold text-primary">Kedai Ibu Ratna</p>
+              <p className="text-[12px] font-semibold text-primary">Akses Kasir Toko</p>
               <p className="text-[13px] text-on-surface-variant mt-1">
-                Shift aktif hari ini siap digunakan. Masukkan PIN kasir Anda untuk membuka terminal POS.
+                Masukkan Nomor HP dan 6 digit PIN toko Anda untuk membuka terminal POS.
               </p>
             </div>
           </div>
         </div>
 
         {/* Right Column: Login Card + Tactile Numeric Keypad */}
-        <div className="md:col-span-7 w-full max-w-md mx-auto flex flex-col justify-between gap-4">
+        <div className="md:col-span-7 w-full max-w-md mx-auto flex flex-col justify-between gap-2.5 sm:gap-3 md:gap-4">
           {/* Login Form Card */}
-          <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col gap-4 shadow-xs">
+          <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-3 sm:p-3.5 md:p-4 flex flex-col gap-2.5 sm:gap-3 md:gap-4 shadow-xs">
             {/* Phone Number Input */}
             <div className="flex flex-col gap-1">
-              <label className="text-[13px] font-semibold text-on-surface" htmlFor="phone-input">
+              <label className="text-[12px] md:text-[13px] font-semibold text-on-surface" htmlFor="phone-input">
                 Nomor HP Toko
               </label>
               <div className="relative flex items-center">
-                <Smartphone className="w-5 h-5 text-on-surface-variant absolute left-3 pointer-events-none" />
+                <Smartphone className="w-4 h-4 md:w-5 md:h-5 text-on-surface-variant absolute left-3 pointer-events-none" />
                 <input
                   id="phone-input"
                   type="tel"
@@ -131,18 +136,18 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
                     setPhone(e.target.value);
                   }}
                   placeholder="08xx-xxxx-xxxx"
-                  className="w-full h-12 pl-10 pr-4 bg-surface-container-lowest border border-outline-variant rounded-xl text-[16px] text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-all"
+                  className="w-full h-10 md:h-12 pl-9 md:pl-10 pr-3 md:pr-4 bg-surface-container-lowest border border-outline-variant rounded-xl text-[15px] md:text-[16px] text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-all"
                 />
               </div>
             </div>
 
             {/* 6-Box PIN Input */}
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1 md:gap-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-[13px] font-semibold text-on-surface">PIN Toko</label>
+                <label className="text-[12px] md:text-[13px] font-semibold text-on-surface">PIN Toko</label>
                 <span
                   id="pin-counter"
-                  className="text-[12px] text-on-surface-variant tabular-nums"
+                  className="text-[11px] md:text-[12px] text-on-surface-variant tabular-nums"
                 >
                   {pin.length} / {maxLen} digit
                 </span>
@@ -151,7 +156,7 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
                 id="pin-boxes"
                 role="group"
                 aria-label="Masukkan 6 digit PIN Toko"
-                className="grid grid-cols-6 gap-2"
+                className="grid grid-cols-6 gap-1.5 sm:gap-2"
               >
                 {Array.from({ length: maxLen }).map((_, idx) => {
                   const isFilled = idx < pin.length;
@@ -159,7 +164,7 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
                   return (
                     <div
                       key={idx}
-                      className={`pin-box h-12 rounded-xl flex items-center justify-center transition-all ${
+                      className={`pin-box h-10 md:h-12 rounded-xl flex items-center justify-center transition-all ${
                         isFilled
                           ? 'border border-primary-container bg-primary-fixed/30'
                           : isNext
@@ -168,30 +173,30 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
                       }`}
                     >
                       {isFilled ? (
-                        <span className="w-3 h-3 rounded-full bg-primary-container" />
+                        <span className="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full bg-primary-container" />
                       ) : isNext ? (
-                        <span className="w-0.5 h-5 bg-primary-container" />
+                        <span className="w-0.5 h-4 md:h-5 bg-primary-container" />
                       ) : null}
                     </div>
                   );
                 })}
               </div>
               {errorMsg && (
-                <p className="text-[12px] font-medium text-error mt-1">{errorMsg}</p>
+                <p className="text-[12px] font-medium text-error mt-0.5">{errorMsg}</p>
               )}
             </div>
           </section>
 
           {/* Tactile Numeric Keypad */}
-          <div className="flex flex-col gap-4">
-            <div aria-label="Papan ketik angka" className="grid grid-cols-3 gap-2.5">
+          <div className="flex flex-col gap-2.5 sm:gap-3 md:gap-4">
+            <div aria-label="Papan ketik angka" className="grid grid-cols-3 gap-2 md:gap-2.5">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
                 <button
                   key={digit}
                   type="button"
                   data-key={digit}
                   onClick={() => appendDigit(digit)}
-                  className="h-[52px] rounded-xl bg-surface-container-lowest border border-outline-variant text-[20px] font-semibold text-on-surface tabular-nums hover:bg-surface-container-low active:scale-95 transition-all flex items-center justify-center shadow-xs"
+                  className="h-11 sm:h-12 md:h-[52px] rounded-xl bg-surface-container-lowest border border-outline-variant text-[18px] md:text-[20px] font-semibold text-on-surface tabular-nums hover:bg-surface-container-low active:scale-95 transition-all flex items-center justify-center shadow-xs"
                 >
                   {digit}
                 </button>
@@ -200,7 +205,7 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
                 id="clear-btn"
                 type="button"
                 onClick={handleClear}
-                className="h-[52px] rounded-xl bg-surface-container-low border border-outline-variant text-[13px] font-semibold text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all flex items-center justify-center"
+                className="h-11 sm:h-12 md:h-[52px] rounded-xl bg-surface-container-low border border-outline-variant text-[13px] font-semibold text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all flex items-center justify-center"
               >
                 Hapus
               </button>
@@ -208,7 +213,7 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
                 type="button"
                 data-key="0"
                 onClick={() => appendDigit('0')}
-                className="h-[52px] rounded-xl bg-surface-container-lowest border border-outline-variant text-[20px] font-semibold text-on-surface tabular-nums hover:bg-surface-container-low active:scale-95 transition-all flex items-center justify-center shadow-xs"
+                className="h-11 sm:h-12 md:h-[52px] rounded-xl bg-surface-container-lowest border border-outline-variant text-[18px] md:text-[20px] font-semibold text-on-surface tabular-nums hover:bg-surface-container-low active:scale-95 transition-all flex items-center justify-center shadow-xs"
               >
                 0
               </button>
@@ -217,7 +222,7 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
                 type="button"
                 aria-label="Hapus satu digit"
                 onClick={handleBackspace}
-                className="h-[52px] rounded-xl bg-surface-container-low border border-outline-variant text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all flex items-center justify-center"
+                className="h-11 sm:h-12 md:h-[52px] rounded-xl bg-surface-container-low border border-outline-variant text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all flex items-center justify-center"
               >
                 <Delete className="w-5 h-5" />
               </button>
@@ -229,69 +234,31 @@ export function LoginScreen({ initialPhone, onLogin }: LoginScreenProps) {
               type="button"
               disabled={isSubmitting}
               onClick={handleSubmit}
-              className="w-full min-h-[48px] h-12 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-primary active:scale-[0.99] disabled:opacity-60 transition-all shadow-xs whitespace-nowrap"
+              className="w-full min-h-[44px] h-11 md:h-12 rounded-xl bg-primary-container text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-primary active:scale-[0.99] disabled:opacity-60 transition-all shadow-xs whitespace-nowrap"
             >
               <span>{isSubmitting ? 'Memverifikasi...' : 'Masuk ke Toko'}</span>
               <ArrowRight className="w-5 h-5" />
             </button>
 
-            {/* Subtle Help Link */}
+            {/* Forgot PIN -> WhatsApp Admin */}
             <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={() => setShowHelp(true)}
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:underline py-1.5 px-3 rounded-lg"
+              <a
+                href={`https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                  phone.trim()
+                    ? `Halo Admin LokaKasir, saya lupa PIN login untuk toko dengan Nomor HP: ${phone.trim()}. Mohon bantuan reset PIN.`
+                    : 'Halo Admin LokaKasir, saya lupa PIN login toko saya. Mohon bantuan reset PIN.'
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[12px] md:text-[13px] font-semibold text-primary hover:underline py-0.5 md:py-1.5 px-3 rounded-lg"
               >
                 <HelpCircle className="w-4 h-4" />
-                <span>Lupa PIN? Bantuan</span>
-              </button>
+                <span>Lupa PIN? Hubungi Admin (WhatsApp)</span>
+              </a>
             </div>
           </div>
         </div>
       </main>
-
-      {/* Help Modal */}
-      {showHelp && (
-        <div
-          className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-4"
-          onClick={() => setShowHelp(false)}
-        >
-          <div
-            className="bg-surface-container-lowest w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-xl border border-outline-variant"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-[18px] font-semibold text-on-surface">Bantuan Akses PIN</h2>
-              <button
-                type="button"
-                aria-label="Tutup bantuan"
-                onClick={() => setShowHelp(false)}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-[14px] text-on-surface-variant leading-relaxed">
-              Untuk masuk ke toko <strong className="text-on-surface">Kedai Ibu Ratna</strong>, gunakan Nomor HP{' '}
-              <span className="font-semibold tabular-nums text-on-surface">{initialPhone}</span> dan masukkan PIN kasir (default:{' '}
-              <span className="font-semibold tabular-nums text-primary">{DEFAULT_PIN}</span>) lalu tekan{' '}
-              <strong className="text-on-surface">Masuk ke Toko</strong>.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setPhone(initialPhone);
-                setPin(DEFAULT_PIN.split(''));
-                setErrorMsg(null);
-                setShowHelp(false);
-              }}
-              className="w-full h-11 rounded-xl bg-primary-container text-on-primary text-[14px] font-semibold hover:bg-primary transition-colors"
-            >
-              Isi Nomor &amp; PIN Default ({DEFAULT_PIN})
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

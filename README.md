@@ -38,6 +38,7 @@ Pastikan perangkat Anda sudah terpasang:
 IMK_K_4/
 ├── .venv/                  # Virtual environment Python terpadu di root (dibuat otomatis)
 ├── main.py                 # Entry point tunggal (auto-setup venv, deps, DB MySQL, & run dev)
+├── manage_store.py         # Utilitas CLI admin lokal untuk tambah warung & ganti PIN
 ├── start.bat               # Launcher klik-ganda Windows (menjalankan main.py)
 ├── backend/                # API server FastAPI + koneksi MySQL
 │   ├── .env.example        # Contoh konfigurasi environment backend
@@ -140,7 +141,48 @@ Saat pertama kali dibuka, form Nomor HP dan PIN di halaman login sengaja dikoson
 - **Nomor HP Toko**: `0812-3456-7890` *(atau `081234567890`)*
 - **PIN Default (6 digit)**: `123456`
 
-> Jika lupa saat pengujian, Anda juga bisa mengklik tombol **"Lupa PIN? Bantuan"** di halaman login.
+> Jika lupa PIN saat login, klik tombol **"Lupa PIN? Hubungi Admin (WhatsApp)"** di halaman login untuk diarahkan langsung ke WhatsApp Admin.
+
+### Mengatur Nomor WhatsApp Admin (Lupa PIN)
+
+Saat ini tombol **Lupa PIN** masih memakai nomor placeholder (`6281200000000`). Sebelum digunakan oleh warung/toko atau dideploy online, ganti nomor WhatsApp Admin dengan salah satu cara berikut:
+
+1. **Langsung di kode frontend** — buka [`src/screens/LoginScreen.tsx`](src/screens/LoginScreen.tsx), lalu ubah konstanta `ADMIN_WHATSAPP_NUMBER`:
+   ```ts
+   const ADMIN_WHATSAPP_NUMBER = (
+     (import.meta.env.VITE_ADMIN_WHATSAPP as string | undefined) || '6281234567890'
+   ).replace(/\D/g, '');
+   ```
+   *(Gunakan format kode negara tanpa `+` atau spasi, misalnya `0812-3456-7890` menjadi `6281234567890`.)*
+2. **Atau lewat environment Vite** — buat file `.env` di root proyek dan isi:
+   ```env
+   VITE_ADMIN_WHATSAPP=6281234567890
+   ```
+   *(Jika memakai build produksi, jalankan ulang `npm run build` setelah mengubah nomor.)*
+
+---
+
+## Mengelola Multi-Toko / Tambah Warung Baru (CLI Admin)
+
+Aplikasi mendukung **banyak warung dalam 1 server lokal**: tiap perangkat/sesi login (misalnya laptop via `localhost` dan HP via IP Wi-Fi) dapat masuk ke akun warung berbeda dan otomatis melihat **produk, stok, QRIS, transaksi, serta laporan masing-masing** tanpa tombol daftar publik di UI.
+
+Pastikan **MySQL (XAMPP)** aktif, lalu jalankan dari root proyek:
+
+- **Mode menu interaktif:**
+  ```powershell
+  python manage_store.py
+  ```
+- **Atau langsung lewat argumen CLI:**
+  ```powershell
+  # Lihat daftar warung terdaftar
+  python manage_store.py list
+
+  # Tambah warung baru
+  python manage_store.py add --name "Warung Mbak Sari" --phone "0813-1111-2222" --pin 654321
+
+  # Ganti / reset PIN warung
+  python manage_store.py reset-pin --target "0813-1111-2222" --pin 112233
+  ```
 
 ---
 
@@ -167,6 +209,7 @@ Backend FastAPI juga dapat menyajikan hasil build frontend secara langsung dari 
 | :--- | :--- |
 | `python main.py` / `npm run dev` / `start.bat` | Auto-setup `.venv`, dependensi, DB MySQL, lalu jalankan backend (`:8000`) & frontend (`:3000`) |
 | `python main.py --setup-only` | Menyiapkan `.venv`, dependensi Python & Node, `.env`, dan cek DB tanpa menjalankan server |
+| `python manage_store.py` | Utilitas CLI admin untuk melihat, menambah, mengubah, atau mereset PIN warung |
 | `npm run dev:frontend` | Menjalankan dev server Vite (frontend saja) di port `3000` |
 | `npm run build` | Membuild aplikasi frontend ke folder `dist/` |
 | `npm run preview` | Pratinjau lokal hasil build `dist/` |

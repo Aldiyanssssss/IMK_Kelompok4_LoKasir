@@ -56,23 +56,23 @@ export function AppShell({
   const hasAlerts = lowStockProducts.length > 0;
 
   return (
-    <div className="min-h-screen bg-background text-on-background flex flex-col">
+    <div className="min-h-screen bg-background text-on-background flex flex-col overflow-x-clip">
       {/* TopAppBar */}
       <header className="sticky top-0 z-40 w-full h-16 bg-surface-container-lowest border-b border-outline-variant/40 shadow-xs no-print">
-        <div className="max-w-6xl mx-auto h-full px-4 md:px-6 flex items-center justify-between gap-8">
+        <div className="max-w-6xl mx-auto h-full px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
           {/* Left Brand / Store Zone */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 md:flex-initial">
             <button
               type="button"
               onClick={() => onNavigate('beranda')}
               aria-label="Toko LokaKasir"
-              className="w-10 h-10 rounded-xl bg-primary-fixed/70 text-primary flex items-center justify-center hover:bg-primary-fixed active:scale-95 transition-all"
+              className="w-10 h-10 shrink-0 rounded-xl bg-primary-fixed/70 text-primary flex items-center justify-center hover:bg-primary-fixed active:scale-95 transition-all"
             >
               <Store className="w-5 h-5" />
             </button>
             {headerMode === 'store' ? (
-              <div className="flex flex-col">
-                <h1 className="text-[18px] md:text-[20px] leading-tight font-bold tracking-tight text-on-surface whitespace-nowrap">
+              <div className="flex flex-col min-w-0">
+                <h1 className="text-[16px] sm:text-[18px] md:text-[20px] leading-tight font-bold tracking-tight text-on-surface truncate">
                   {store.name}
                 </h1>
                 {onToggleStoreOpen && (
@@ -81,13 +81,13 @@ export function AppShell({
                     onClick={onToggleStoreOpen}
                     className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary hover:underline w-fit mt-0.5 whitespace-nowrap"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>{store.isOpen ? 'Toko Buka' : 'Toko Tutup'}</span>
                   </button>
                 )}
               </div>
             ) : (
-              <span className="text-[20px] leading-7 font-extrabold tracking-tight text-on-surface whitespace-nowrap">
+              <span className="text-[18px] sm:text-[20px] leading-7 font-extrabold tracking-tight text-on-surface truncate">
                 LokaKasir
               </span>
             )}
@@ -122,14 +122,14 @@ export function AppShell({
           </nav>
 
           {/* Right Action Zone */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
             {openQrisSettings && (
               <button
                 type="button"
                 aria-label="Pengaturan QRIS"
                 title="Pengaturan QRIS Merchant"
                 onClick={openQrisSettings}
-                className="inline-flex items-center justify-center gap-1.5 w-11 h-11 md:w-auto md:px-3 md:py-2 rounded-full md:rounded-lg text-[13px] font-semibold text-on-surface-variant hover:bg-surface-container hover:text-primary active:scale-95 transition-all whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 w-10 h-10 sm:w-11 sm:h-11 md:w-auto md:px-3 md:py-2 rounded-full md:rounded-lg text-[13px] font-semibold text-on-surface-variant hover:bg-surface-container hover:text-primary active:scale-95 transition-all whitespace-nowrap shrink-0"
               >
                 <QrCode className="w-5 h-5 md:w-4 md:h-4" />
                 <span className="hidden lg:inline">QRIS</span>
@@ -139,7 +139,7 @@ export function AppShell({
               type="button"
               aria-label="Notifikasi"
               onClick={() => setShowNotif(true)}
-              className="relative w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all"
+              className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all"
             >
               <Bell className="w-5 h-5" />
               {hasAlerts && (
@@ -152,7 +152,7 @@ export function AppShell({
                 aria-label="Keluar Toko"
                 onClick={onLogout}
                 title="Kunci / Keluar Toko"
-                className="inline-flex items-center justify-center gap-1.5 w-11 h-11 md:w-auto md:px-3 md:py-2 rounded-full md:rounded-lg text-[13px] font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 w-10 h-10 sm:w-11 sm:h-11 md:w-auto md:px-3 md:py-2 rounded-full md:rounded-lg text-[13px] font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all whitespace-nowrap shrink-0"
               >
                 <LogOut className="w-5 h-5 md:w-4 md:h-4" />
                 <span className="hidden md:inline">Keluar</span>
