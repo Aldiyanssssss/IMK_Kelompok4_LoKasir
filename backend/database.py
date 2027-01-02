@@ -12,10 +12,13 @@ import pymysql
 from pymysql.cursors import DictCursor
 
 from config import DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USER
+from db_init import ensure_database_initialized, is_database_initialized
 
 
 def get_connection() -> pymysql.connections.Connection:
     """Membuka koneksi baru ke MySQL dengan DictCursor."""
+    if not is_database_initialized():
+        ensure_database_initialized()
     return pymysql.connect(
         host=DB_HOST,
         port=DB_PORT,

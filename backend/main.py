@@ -28,6 +28,7 @@ from database import (
     to_epoch_ms,
     verify_pin,
 )
+from db_init import ensure_database_initialized
 from schemas import (
     CheckoutRequest,
     CheckoutResponse,
@@ -48,113 +49,14 @@ from schemas import (
 )
 
 
-def _column_exists(cursor, table_name: str, column_name: str) -> bool:
-    cursor.execute(
-        """
-        SELECT 1
-        FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME = %s
-          AND COLUMN_NAME = %s
-        LIMIT 1
-        """,
-        (table_name, column_name),
-    )
-    return cursor.fetchone() is not None
-
-
-def _index_exists(cursor, table_name: str, index_name: str) -> bool:
-    cursor.execute(
-        """
-        SELECT 1
-        FROM information_schema.STATISTICS
-        WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME = %s
-          AND INDEX_NAME = %s
-        LIMIT 1
-        """,
-        (table_name, index_name),
-    )
-    return cursor.fetchone() is not None
-
-
-def _ensure_qris_and_idempotency_schema() -> None:
-    """Memastikan tabel pengaturan QRIS dan kolom metadata transaksi tersedia."""
-    try:
-        with db_cursor(commit=True) as (_, cursor):
-            cursor.execute(
-                """
-                CREATE TABLE IF NOT EXISTS store_payment_settings (
-                  store_id VARCHAR(64) NOT NULL,
-                  qris_mode ENUM('static', 'dynamic') NOT NULL DEFAULT 'static',
-                  qris_image_url VARCHAR(500) NULL DEFAULT NULL,
-                  qris_image_name VARCHAR(255) NULL DEFAULT NULL,
-                  qris_merchant_name VARCHAR(150) NULL DEFAULT NULL,
-                  qris_nmid VARCHAR(64) NULL DEFAULT NULL,
-                  qris_uploaded_at DATETIME NULL DEFAULT NULL,
-                  payment_gateway_provider VARCHAR(64) NULL DEFAULT NULL,
-                  payment_gateway_enabled TINYINT(1) NOT NULL DEFAULT 0,
-                  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                  PRIMARY KEY (store_id),
-                  CONSTRAINT fk_payment_settings_store
-                    FOREIGN KEY (store_id) REFERENCES stores(id)
-                    ON DELETE CASCADE
-                    ON UPDATE CASCADE
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-                """
-            )
-            if not _column_exists(cursor, "transactions", "client_request_id"):
-                cursor.execute(
-                    """
-                    ALTER TABLE transactions
-                    ADD COLUMN client_request_id VARCHAR(64) NULL DEFAULT NULL AFTER receipt_no
-                    """
-                )
-            if not _column_exists(cursor, "transactions", "payment_mode"):
-                cursor.execute(
-                    """
-                    ALTER TABLE transactions
-                    ADD COLUMN payment_mode ENUM('cash', 'static_qris', 'dynamic_qris')
-                    NOT NULL DEFAULT 'cash' AFTER method
-                    """
-                )
-                cursor.execute(
-                    """
-                    UPDATE transactions
-                    SET payment_mode = 'static_qris'
-                    WHERE method = 'qris'
-                    """
-                )
-            if not _column_exists(cursor, "transactions", "payment_status"):
-                cursor.execute(
-                    """
-                    ALTER TABLE transactions
-                    ADD COLUMN payment_status ENUM('paid', 'verified_manual')
-                    NOT NULL DEFAULT 'paid' AFTER payment_mode
-                    """
-                )
-                cursor.execute(
-                    """
-                    UPDATE transactions
-                    SET payment_status = 'verified_manual'
-                    WHERE method = 'qris'
-                    """
-                )
-            if not _index_exists(cursor, "transactions", "uq_transactions_client_req"):
-                cursor.execute(
-                    """
-                    ALTER TABLE transactions
-                    ADD UNIQUE KEY uq_transactions_client_req (client_request_id)
-                    """
-                )
-    except Exception:
-        # Jangan gagalkan startup apabila MySQL belum aktif saat server dinyalakan
-        pass
-
-
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    _ensure_qris_and_idempotency_schema()
+    ok, err = ensure_database_initialized()
+    if not ok:
+        print(
+            f"[backend] Peringatan: Database MySQL belum siap ({err}). "
+            "Pastikan layanan MySQL (XAMPP) sudah dijalankan."
+        )
     yield
 
 
